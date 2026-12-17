@@ -3,22 +3,25 @@
 <head>
   <meta charset="utf-8">
   <link rel="modulepreload" href="./vendor/three-0.170.0.module.min.js">
-  <link rel="modulepreload" href="./vendor/black-hole-tables.js">
+  <link rel="modulepreload" href="./vendor/black-hole-tables.js?v=2">
   <link rel="prefetch" href="/fonts/ubuntu/latin.woff2" as="font" type="font/woff2" crossorigin>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0a1416">
+  <meta name="theme-color" content="#04070a">
   <meta name="description" content="A black hole in a storm of glowing gas, rendered live in the browser.">
   <title>Zipeng</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1416'/%3E%3Ccircle cx='17' cy='15' r='7' fill='none' stroke='%23ffe6bd' stroke-width='1.6'/%3E%3Cpath d='M3 22L30 11' stroke='%23f2a468' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <style>
     :root {
       color-scheme: dark;
-      --void: #0a1416;
+      --void: #04070a;
       --ink: 248, 240, 226;
       /* Apparent radius of the shadow; the fallback is drawn in these units. */
-      --rs: min(35vh, 34vw);
+      --rs: min(33.5vw, clamp(28.9vh, 18.0625vw, 32.5125vh));
+      --shadow-x: 57.6%;
+      --shadow-y: 47.6%;
+      --roll: -8.65deg;
     }
 
     * {
@@ -74,13 +77,12 @@
     }
 
     .fallback-scene {
-      --roll: -21deg;
       position: absolute;
-      left: 74.5%;
-      top: 42%;
-      width: calc(var(--rs) * 13);
-      height: calc(var(--rs) * 13);
-      margin: calc(var(--rs) * -6.5) 0 0 calc(var(--rs) * -6.5);
+      left: var(--shadow-x);
+      top: var(--shadow-y);
+      width: calc(var(--rs) * 9);
+      height: calc(var(--rs) * 9);
+      margin: calc(var(--rs) * -4.5) 0 0 calc(var(--rs) * -4.5);
       transform: rotate(var(--roll));
       transition: transform 1.5s cubic-bezier(0.55, 0, 0.9, 0.45), opacity 1.5s cubic-bezier(0.55, 0, 0.9, 0.45);
     }
@@ -91,15 +93,20 @@
       opacity: 0;
     }
 
+    /* A clean frame of this renderer, fetched only on the fallback path.
+       The gradients underneath also work without access to the image. */
+    .fallback-scene::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: center / cover no-repeat url("./vendor/black-hole-still.webp");
+    }
+
     .fallback-scene::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle closest-side,
-        rgba(132, 156, 158, 0.55) 0,
-        rgba(74, 104, 108, 0.32) 28%,
-        rgba(32, 54, 58, 0.14) 52%,
-        rgba(10, 20, 22, 0) 80%);
+      background: radial-gradient(circle closest-side, #4a3327 22%, #211713 32%, transparent 55%);
     }
 
     .fallback-arc,
@@ -115,24 +122,18 @@
       height: calc(var(--rs) * 4.4);
       border-radius: 50%;
       background: radial-gradient(circle closest-side,
-        #778e90 0, #8e9f9c 39%, #b4bbac 44%,
-        #fff0d2 45.4%, #b6bcab 46.3%, #a4afa2 48%,
-        #c8c8b0 51%, #f1e6c7 53.5%, #fff1d4 55%, #ffe8c4 58%,
-        rgba(246, 184, 138, 0.86) 63%,
-        rgba(206, 112, 66, 0.42) 71%,
-        rgba(96, 48, 30, 0) 82%);
+        #05090c 0, #161820 32%, #332920 43%,
+        #cea374 45.4%, #31231b 46.3%, #805239 49%,
+        #f5ac70 52%, #fff8de 55%, #ffca87 58%,
+        rgba(235, 124, 58, 0.58) 63%, rgba(145, 62, 28, 0.18) 73%,
+        transparent 85%);
     }
 
     .fallback-blade {
-      top: 50.8%;
+      top: 52%;
       width: 100%;
-      height: calc(var(--rs) * 0.32);
-      background: linear-gradient(90deg,
-        rgba(70, 36, 22, 0) 12%,
-        rgba(150, 74, 40, 0.75) 23%,
-        #e08f5a 30%,
-        #ffd9aa 36%,
-        #ffeccb 42%, #ffeccb 100%);
+      height: calc(var(--rs) * 0.42);
+      background: linear-gradient(90deg, transparent, #804323 16%, #ffd499 38%, #fff8e0 68%, #af6235 88%, transparent);
       -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 36%, #000 64%, rgba(0, 0, 0, 0));
       mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 36%, #000 64%, rgba(0, 0, 0, 0));
     }
@@ -168,7 +169,7 @@
 
     .caption-line {
       margin: 1.15em 0 0;
-      color: rgba(var(--ink), 0.52);
+      color: rgba(var(--ink), 0.65);
       font-size: clamp(13px, 1.02vw, 15.5px);
       font-weight: 400;
       letter-spacing: 0.045em;
@@ -183,8 +184,8 @@
     /* The shadow of the hole is the way into the blog. The script keeps this
        circle on the shadow; without it, it sits on the hole of the still. */
     .portal {
-      --x: 74.5%;
-      --y: 42%;
+      --x: var(--shadow-x);
+      --y: var(--shadow-y);
       --r: var(--rs);
       position: fixed;
       left: var(--x);
@@ -230,17 +231,19 @@
       .caption-title {
         letter-spacing: 0.28em;
       }
+    }
 
-      .fallback-scene {
-        --roll: -34deg;
-        left: 60%;
-        top: 36%;
+    @media (max-aspect-ratio: 1/1) {
+      :root {
+        --shadow-x: 53%;
+        --shadow-y: 42.4%;
+        --roll: -24deg;
       }
+    }
 
-      .portal {
-        --x: 60%;
-        --y: 36%;
-      }
+    /* Cover the corners after rotation on particularly long displays. */
+    .no-webgl {
+      --rs: max(14.5vw, 14.5vh, min(33.5vw, clamp(28.9vh, 18.0625vw, 32.5125vh)));
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -290,20 +293,16 @@
 import * as THREE from './vendor/three-0.170.0.module.min.js';
 import {
   buildTables, B_CRIT, LUT_W, LUT_H, PSI_MAX, R_MIN, R_MAX, SKY_W, SKY_L0, SKY_L1,
-  RAY_W, RAY_H, RAY_PSI, RAY_B, RAY_EPS, RAY_X0, RAY_LA, RAY_LB, GAS_W, GAS_H
-} from './vendor/black-hole-tables.js';
+  RAY_W, RAY_H, RAY_PSI, RAY_B, RAY_EPS, RAY_X0, RAY_LA, RAY_LB, GAS_W, GAS_H, NOISE_SIZE
+} from './vendor/black-hole-tables.js?v=2';
 
-// The disk is not a picture on a plane. It is gas in space: two thin sheets
-// of glowing fibres, one a little above the plane of the disk and one a
-// little below, rippled and bent, inside a thick veil of thinner gas. The
-// gas turns in lanes, each at the speed of its own radius.
+// Two thin sheets of gas rotate above and below the disk plane. They
+// ripple inside a thicker wind. Orbital speed varies continuously with
+// radius, shearing the filaments over time.
 //
-// Every pixel follows its line of sight around the hole, along a path that
-// is looked up in a table built once, on load, from the paths of a few
-// thousand rays. Where the line meets a sheet, the gas there takes its share
-// of the light from behind and adds its own. So the disk is sheer where the
-// gas is thin, a wall of light where it is deep, and the far side shows
-// through the near side.
+// A table built at startup records the path of each ray and how long the
+// light travels. Each crossing absorbs light from behind and contributes
+// its own emission, evaluated at the time the light left the gas.
 
 const canvas = document.getElementById('gargantua');
 const root = document.documentElement;
@@ -392,38 +391,40 @@ const look = {
   // the disk axis, position of the hole, diameter of its shadow as a share
   // of the frame height. Then the same for a tall frame, where the diameter
   // is a share of the width.
-  dist: 60, incl: 5.8, roll: -21, cx: 0.745, cy: 0.42, hole: 0.70,
-  rollTall: -34, cxTall: 0.60, cyTall: 0.36, holeTall: 0.68,
+  dist: 60, incl: 5.25, roll: -8.65, cx: 0.576, cy: 0.476, hole: 0.578,
+  rollTall: -24, cxTall: 0.53, cyTall: 0.424, holeTall: 0.67,
   // Gas, the body of the disk: inner and outer radius; brightness of its
   // surface at radius 3 and how fast that falls outward; depth of the gas
   // seen from straight above at radius 3, and how fast it thins outward.
-  gasIn: 2.39, gasOut: 8.2, gasLight: 7, gasFall: 5.2, gasDepth: 0.6, gasThin: 1.6,
+  gasIn: 2.45, gasOut: 7.9, gasLight: 8.9, gasFall: 5.89, gasDepth: 0.65, gasThin: 1.93,
   // Its two sheets: height above and below the plane (rs), growth of that
   // with radius, size of the ripples; contrast of the fibres and of the
   // clouds. Temperature at radius 3 (K), cooling outward, extra heat of the
   // bright fibres.
-  gasLift: 0.03, gasFlare: 0.006, gasWave: 1.0, fibre: 2.8, cloud: 2.2,
-  gasT: 5200, gasCool: 0.85, gasHot: 0.35,
+  gasLift: 0.033, gasFlare: 0.004, gasWave: 1.04, fibre: 1.8, cloud: 1.25,
+  gasT: 4720, gasCool: 0.965, gasHot: 0.24,
   // The veil of thin gas around the sheets: depth, brightness against the
   // sheets, thickness (rs). Thinner gas and dust beyond the bright disk:
   // depth of a clump, radius where it starts, brightness of its glow, light
   // it stops; the most slant at which it is seen to glow, how fast its
   // light falls off beyond the outer radius times emberFar.
-  haze: 0.05, hazeLight: 0.5, hazeH: 0.22, dust: 0.5, dustIn: 6.0, dustLight: 0.102, dustDark: 0.2,
+  haze: 0.185, hazeLight: 0.63, hazeH: 0.14, dust: 0.43, dustIn: 5.35, dustLight: 0.088, dustDark: 0.4,
   emberSlant: 3, emberFall: 4, emberFar: 1.0,
+  // Contrast of the diffuse wind and illumination of the reverse face.
+  wind: 0.66, returnLight: 0.394,
   // Motion: orbital speed. Doppler shift in brightness and in colour.
-  spin: 1.25, doppler: 0.12, dopplerT: 0.5,
+  spin: 0.39, doppler: 0.237, dopplerT: 0.42,
   // Thin glowing gas around the hole: brightness and radius of a dense core,
   // then of a wide halo; brightness of the photon ring.
-  fog: 0.17, fogR: 3.0, halo: 0.015, haloR: 5.5, ring: 1.6,
+  fog: 0.001, fogR: 3.0, halo: 0.002, haloR: 5.5, ring: 0.195,
   // Camera response: exposure, share of the light in each of five halos
   // (tightest first), white level, sharpness of the shoulder, brightness at
   // which a colour is half burnt out to white, vignette, grain.
-  exposure: 1.55, glow1: 0.06, glow2: 0.08, glow3: 0.10, glow4: 0.04, glow5: 0.11,
-  white: 1.0, knee: 3.5, burn: 2.5, vignette: 0.5, grain: 1.2,
+  exposure: 1.7, glow1: 0.195, glow2: 0.128, glow3: 0.091, glow4: 0.029, glow5: 0.027,
+  white: 1.0, knee: 2.8, burn: 2.32, vignette: 0.85, grain: 0.06,
   // Stars. Planet: orbit radius, tilt, where the orbit crosses the disk
   // plane, where the planet starts on it, size.
-  stars: 5, planetR: 6.2, planetInc: 30, planetNode: 140, planetPhase: 45, planetSize: 0.14,
+  stars: 8, planetR: 6.2, planetInc: 31, planetNode: 110, planetPhase: 48, planetSize: 0.141,
   // Falling in, the way into the blog: how much nearer the hole comes;
   // twist of space at the edge of the dark (radians) and how fast it falls
   // off outward; length of the streaks; how much the sky outside the dark
@@ -442,10 +443,9 @@ if (debug) {
 }
 
 const D = look.dist;
-// One texture tile spans a full turn and 1 / GAS_VS e-folds of radius.
-// GAS_PT is the radial advance of a fibre on each turn.
-const GAS_VS = 1.3, GAS_PT = 1;
-const LANE = 0.085, LANE_S0 = 0.45, GAS_DRIFT = 6 / 3600;
+// The material travels with the circular flow. Two overlapping time
+// windows limit the shear of its texture without locking it to solid rings.
+const GAS_DRIFT = 6 / 3600;
 
 // ---- Shaders ----
 const GLSL_COMMON = /* glsl */`
@@ -476,21 +476,12 @@ float vnoise(vec2 p) {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-float hash31(vec3 p) {
-  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-  p += dot(p, p.yzx + 33.33);
-  return fract((p.x + p.y) * p.z);
-}
-
-// 3D value noise on directions: no seams, unlike the octahedral star map.
+// A periodic 3D field on the sky has no seams at the poles.
+uniform highp sampler3D uNoise;
 float vnoise3(vec3 p) {
-  vec3 i = floor(p);
   vec3 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(hash31(i), hash31(i + vec3(1.0, 0.0, 0.0)), f.x),
-                 mix(hash31(i + vec3(0.0, 1.0, 0.0)), hash31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-             mix(mix(hash31(i + vec3(0.0, 0.0, 1.0)), hash31(i + vec3(1.0, 0.0, 1.0)), f.x),
-                 mix(hash31(i + vec3(0.0, 1.0, 1.0)), hash31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+  vec3 cell = floor(p) + f * f * (3.0 - 2.0 * f);
+  return textureLod(uNoise, (cell + 0.5) / float(${NOISE_SIZE}), 0.0).r;
 }
 
 float fbm3(vec3 p, int oct) {
@@ -517,15 +508,13 @@ vec3 blackbody(float t) {
 `;
 
 // Where the hole makes a point of the scene appear.
-const GLSL_LENS = /* glsl */`
+const GLSL_PROJECTION = /* glsl */`
 #define LUT_W ${LUT_W}
 #define LUT_H ${LUT_H}
 #define PSI_MAX ${PSI_MAX.toFixed(8)}
 #define R_MIN ${R_MIN.toFixed(4)}
 #define R_MAX ${R_MAX.toFixed(4)}
 uniform sampler2D uLens;
-uniform vec3 uCamDir;      // from the hole to the camera
-uniform float uSinScale;   // sine of the angle of view per unit of impact parameter
 
 // Impact parameter of the ray that reaches radius r at the angle psi, and
 // its change with psi and with r.
@@ -542,22 +531,6 @@ vec3 lensLookup(float r, float psi) {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-// Image of the point P: a point on its line of sight, at its true distance.
-// image 0 is the direct one; image 1 is the one whose light went round the
-// far side of the hole, so it appears on the opposite side.
-vec3 lensImage(vec3 P, float image, out vec3 L, out vec3 Ph, out vec3 e, out float cpsi, out float spsi, out float sgn) {
-  float rr = length(P);
-  Ph = P / rr;
-  cpsi = clamp(dot(Ph, uCamDir), -1.0, 1.0);
-  spsi = sqrt(max(1.0 - cpsi * cpsi, 1e-10));
-  e = (Ph - uCamDir * cpsi) / spsi;
-  sgn = image < 0.5 ? 1.0 : -1.0;
-  float psi = acos(cpsi);
-  L = lensLookup(rr, image < 0.5 ? psi : TAU - psi);
-  float sinT = min(L.x * uSinScale, 0.999);
-  vec3 dir = -uCamDir * sqrt(1.0 - sinT * sinT) + e * (sgn * sinT);
-  return cameraPosition + dir * length(P - cameraPosition);
-}
 `;
 
 // The gas of the disk. The disk is two thin sheets of glowing gas, one a
@@ -566,8 +539,9 @@ vec3 lensImage(vec3 P, float image, out vec3 L, out vec3 Ph, out vec3 e, out flo
 // lies on its outer face. A line of sight meets these one after the other.
 // Each takes its share of the light from behind and adds its own, so the
 // disk is sheer where the gas is thin and a wall of light where it is deep.
-// The shader that includes this declares uCamDir and uDist.
+// Both the packed and HDR paths use the same view and material.
 const GLSL_GAS = /* glsl */`
+${GLSL_PROJECTION}
 #define RAY_W ${RAY_W}
 #define RAY_H ${RAY_H}
 #define RAY_PSI ${RAY_PSI.toFixed(8)}
@@ -576,25 +550,23 @@ const GLSL_GAS = /* glsl */`
 #define RAY_X0 ${RAY_X0.toFixed(4)}
 #define RAY_LA ${RAY_LA.toFixed(8)}
 #define RAY_LB ${RAY_LB.toFixed(8)}
-#define GAS_VS ${GAS_VS.toFixed(4)}
-#define GAS_PT ${GAS_PT.toFixed(1)}
-#define LANE ${LANE.toFixed(4)}
-#define LANE_S0 ${LANE_S0.toFixed(4)}
 #define GAS_LOOP 3600.0
 uniform sampler2D uRays;
+uniform float uRing;
 uniform sampler2D uGas;
 uniform vec3 uGasTime;     // time, orbital speed, drift of the texture towards the hole
 uniform vec4 uGasBody;     // inner radius, outer radius, brightness at radius 3, its fall with radius
 uniform vec4 uGasDepth;    // depth of the gas at radius 3, its fall with radius, contrast of fibres, of clouds
 uniform vec4 uGasSheet;    // height of a sheet, its growth with radius, thickness of the veil, size of the ripples
-uniform vec4 uGasHeat;     // temperature at radius 3, cooling with radius, extra heat of bright fibres
+uniform vec4 uGasHeat;     // temperature, cooling, extra heat of bright fibres, wind
+uniform float uReturn;    // illumination of the reverse face
 uniform vec4 uGasVeil;     // depth and brightness of the veil, depth and brightness of the dust
 uniform vec4 uGasDust;     // where the dust starts; Doppler shift in brightness and in colour; light the dust stops
 uniform vec3 uGasEmber;    // most slant at which the outer gas is seen to glow; how fast its light falls far out; where that starts, as a share of the outer radius
 
 // u = 1/r of the line of sight with impact parameter b, at the angle psi
-// around the hole, and its change with psi.
-vec2 rayAt(float b, float psi) {
+// around the hole, its change with psi, and travel time relative to a radial ray.
+vec3 rayAt(float b, float psi) {
   float d = b - B_CRIT;
   float x = d >= 0.0 ? RAY_X0 + (1.0 - RAY_X0) * log(1.0 + d / RAY_EPS) / RAY_LA
                      : RAY_X0 - RAY_X0 * log(1.0 - d / RAY_EPS) / RAY_LB;
@@ -606,40 +578,56 @@ vec2 rayAt(float b, float psi) {
   ivec2 i0 = ivec2(int(fx), int(fy));
   ivec2 i1 = min(i0 + 1, ivec2(RAY_W - 1, RAY_H - 1));
   vec2 f = vec2(fx, fy) - vec2(i0);
-  vec2 p00 = texelFetch(uRays, i0, 0).rg;
-  vec2 p10 = texelFetch(uRays, ivec2(i1.x, i0.y), 0).rg;
-  vec2 p01 = texelFetch(uRays, ivec2(i0.x, i1.y), 0).rg;
-  vec2 p11 = texelFetch(uRays, i1, 0).rg;
-  return mix(mix(p00, p10, f.x), mix(p01, p11, f.x), f.y) / vec2(scale, safeB);
+  vec3 p00 = texelFetch(uRays, i0, 0).rgb;
+  vec3 p10 = texelFetch(uRays, ivec2(i1.x, i0.y), 0).rgb;
+  vec3 p01 = texelFetch(uRays, ivec2(i0.x, i1.y), 0).rgb;
+  vec3 p11 = texelFetch(uRays, i1, 0).rgb;
+  vec3 ray = mix(mix(p00, p10, f.x), mix(p01, p11, f.x), f.y);
+  ray.x /= scale;
+  // Restore the radial time term after interpolation, while y still holds b v.
+  ray.z -= ray.y / max(ray.x, 1.0 / uDist);
+  ray.y /= safeB;
+  return ray;
 }
 
-// How far a step across the screen moves over the gas texture.
+// An unwrapped pixel footprint in (turns, log radius). Differentiating the
+// position before atan keeps the footprint continuous on the back of the disk.
 vec2 gasStep(vec2 g, vec2 dg) {
   float r2 = max(dot(g, g), 1e-3);
-  float turn = (g.x * dg.y - g.y * dg.x) / (r2 * TAU);
-  return clamp(vec2(turn, dot(g, dg) / r2 * GAS_VS + GAS_PT * turn), -0.3, 0.3);
+  return clamp(vec2((g.x * dg.y - g.y * dg.x) / TAU, dot(g, dg)) / r2, -0.3, 0.3);
 }
 
-// The gas turns in lanes, each at the speed of its own radius, so inner
-// lanes overtake outer ones. Each lane carries its own piece of the texture.
-vec4 laneGas(float j, float which, float s, float phi, vec2 gx, vec2 gy) {
-  float w = floor(uGasTime.y * exp(-1.5 * (LANE_S0 + j * LANE)) * (GAS_LOOP / TAU) + 0.5) * (TAU / GAS_LOOP);
-  vec3 h = hash23(vec2(j, 3.7 + 11.3 * which));
-  float turn = (phi - w * uGasTime.x) / TAU + h.x;
-  return textureGrad(uGas, vec2(turn, s * GAS_VS + GAS_PT * turn + h.y + uGasTime.z * uGasTime.x), gx, gy);
+// Follow a parcel backwards to a reference time. The change of angular
+// velocity with radius shears each pixel as well as its centre. Filter both
+// the meanders and their fine structure with that distorted footprint.
+vec4 advect(vec2 uv, float age, float which, vec2 gx, vec2 gy) {
+  float travel = age * uGasTime.y * exp(-1.5 * uv.y) / TAU;
+  uv += vec2(-travel, age * uGasTime.z);
+  gx.x += 1.5 * travel * gx.y;
+  gy.x += 1.5 * travel * gy.y;
+  uv += vec2(0.37, 0.23) * which;
+  mat2 eddies = mat2(4.0, 1.0, 0.41, 1.48);
+  vec4 bend = textureGrad(uGas, eddies * uv, eddies * gx, eddies * gy) - 0.5;
+  mat2 stream = mat2(3.0, -1.0, 0.0, 1.34);
+  vec2 st = stream * uv + vec2(0.025 * bend.g, 0.056 * bend.a + 0.015 * bend.b);
+  vec4 p = textureGrad(uGas, st, stream * gx, stream * gy);
+  // The outer layers break up into wisps as the orbital shear weakens.
+  mat2 wisps = mat2(11.0, 3.0, 1.1, 2.28);
+  vec2 w = wisps * uv + vec2(0.07 * bend.a, 0.043 * p.a + 0.035 * bend.b);
+  vec4 q = textureGrad(uGas, w, wisps * gx, wisps * gy);
+  return vec4(p.rg + 0.34 * (q.rg - 0.5), mix(q.a, p.b, 0.45), 0.62 * p.a + 0.38 * q.b + 0.30 * bend.a);
 }
 
-// Fibres, tufts and clouds of one of the sheets at a point of the disk plane.
-vec4 gasAt(vec2 g, float which, vec2 gx, vec2 gy) {
-  float s = 0.5 * log(max(dot(g, g), 1e-3));
-  float phi = atan(g.y, g.x);
-  float f = (s - LANE_S0) / LANE;
-  float j = floor(f);
-  float t = f - j;
-  t = t * t * (3.0 - 2.0 * t);
-  vec4 p = mix(laneGas(j, which, s, phi, gx, gy), laneGas(j + 1.0, which, s, phi, gx, gy), t);
-  // Two lanes averaged are flatter than one: give the contrast back.
-  return clamp(0.5 + (p - 0.5) / sqrt(1.0 - 2.0 * t * (1.0 - t)), 0.0, 1.0);
+vec4 gasAt(vec2 g, float which, vec2 gx, vec2 gy, float time) {
+  vec2 uv = vec2(atan(g.y, g.x) / TAU, 0.5 * log(max(dot(g, g), 1e-3)));
+  // Blend two independent phases at opposite ends of a 30-second cycle.
+  // Each texture resets only when its weight and its first derivative vanish.
+  float cycle = time / 30.0 + 0.31 + 0.13 * which;
+  float phase = fract(cycle);
+  float weight = 0.5 - 0.5 * cos(TAU * phase);
+  vec4 a = advect(uv, 30.0 * phase, which + mod(floor(cycle), 120.0), gx, gy);
+  vec4 b = advect(uv, 30.0 * fract(phase + 0.5), which + 2.0 + mod(floor(cycle + 0.5), 120.0), gx, gy);
+  return clamp(0.5 + (mix(b, a, weight) - 0.5) * inversesqrt(1.0 - 2.0 * weight * (1.0 - weight)), 0.0, 1.0);
 }
 
 // A layer with light S and depth tau on the line of sight.
@@ -660,31 +648,43 @@ vec3 gasGlow(float r, float heat, float g) {
   float temp = uGasHeat.x * pow(r / 3.0, -uGasHeat.y) * heat * pow(max(g, 0.05), uGasDust.z);
   // Colour of a hot body, with its strongest channel at 1. The hottest gas
   // is a warm white: bluer, and its glare would turn the whole picture cold.
-  vec3 c = exp(vec3(0.0, -4374.0, -10680.0) * (1.0 / clamp(temp, 1000.0, 6000.0) - 1.0 / 6500.0));
+  vec3 c = exp(vec3(0.0, -4374.0, -10680.0) * (1.0 / clamp(temp, 1590.0, 6200.0) - 1.0 / 6500.0));
   // At grazing angles even a thin sheet becomes opaque. Ramp its emitted
   // light up from the inner edge as well, so the brightest gas sits farther out.
-  float innerLight = mix(0.12, 1.0, smoothstep(uGasBody.x - 0.20, uGasBody.x + 0.85, r));
+  float innerLight = mix(0.045, 1.0, smoothstep(uGasBody.x - 0.12, uGasBody.x + 0.84, r));
   return c * (innerLight * uGasBody.z * pow(r / 3.0, -uGasBody.w) * pow(g, 4.0 * uGasDust.y));
 }
 
-// One slice of the veil at the point Q.
-void veil(inout vec3 L, inout float T, vec3 Q, float share, float slant, float lam) {
-  float r = length(Q.xz);
-  float body = smoothstep(uGasBody.x - 0.3, uGasBody.x + 0.9, r) * (1.0 - smoothstep(0.55 * uGasBody.y, 1.2 * uGasBody.y, r));
+// Diffuse wind above and below the disk. Four samples share an advected
+// field but sit at different heights in it. The hot crests are sparse and
+// the light between them stays continuous even on grazing rays.
+void veil(inout vec3 L, inout float T, vec3 Q, float share, float slant, float lam, float time, float foot) {
+  float r = max(length(Q.xz), 1.0);
+  float body = smoothstep(uGasBody.x - 0.22, uGasBody.x + 0.97, r) * (1.0 - smoothstep(0.58 * uGasBody.y, 1.13 * uGasBody.y, r));
+  if (body == 0.0) return;
+  float phase = atan(Q.z, Q.x) / TAU - time * (16.0 / GAS_LOOP);
+  vec2 st = vec2(7.0 * phase + 0.4 * Q.y, 0.87 * log(r) - phase + 0.24 * Q.y);
+  float lod = clamp(log2(365.0 * max(0.025, foot) / r + 0.46 * slant), 1.65, 6.0);
+  vec4 curl = textureLod(uGas, st, lod);
+  vec4 cloud = textureLod(uGas, st * vec2(2.0, 2.0) + 0.061 * curl.ab, lod + 1.2);
+  float wind = uGasHeat.w * ((curl.a - 0.5) * 1.13 + (cloud.a - 0.5) * 0.65 + (cloud.b - 0.5) * 0.31);
   float g = gasShift(max(r, 1.6), lam);
-  layer(L, T, gasGlow(r, 0.82, g) * uGasVeil.y, uGasVeil.x * share * body * pow(r / 3.0, -uGasDepth.y) * slant);
+  float tau = uGasVeil.x * share * body * pow(r / 3.0, -uGasDepth.y) * slant;
+  vec3 glow = gasGlow(r, 0.88 + 0.26 * wind, g);
+  float backlight = 1.0 + uGasHeat.w * smoothstep(3.4, 6.8, r) * 5.0;
+  layer(L, T, glow * uGasVeil.y * exp2(wind * 2.45) * backlight, tau * exp2(1.85 * wind));
 }
 
 // Height of a sheet above the disk plane, at a point of that plane, and its
 // slope there. A sheet is not flat: it is bent as a whole and rippled, each
 // sheet in its own way, so the two weave through each other and the fibres
 // cross at small angles.
-vec3 sheetHeight(int which, vec2 g, float ripple) {
+vec3 sheetHeight(int which, vec2 g, float ripple, float time) {
   float r = max(length(g), 1.0);
   float lr = log(r), phi = atan(g.y, g.x);
   float side = which == 0 ? 1.0 : -1.0;
   float k = which == 0 ? 0.0 : 2.4;
-  float turn = uGasTime.x * (TAU / GAS_LOOP);
+  float turn = time * (TAU / GAS_LOOP);
   float a1 = ripple * 0.012 * r, a2 = ripple * 0.016 * sqrt(r), a3 = ripple * 0.010 * sqrt(r);
   float p1 = phi - 1.3 * lr + 1.7 * k - 2.0 * turn;
   float p2 = 3.0 * phi + 4.0 * lr + k - 6.0 * turn;
@@ -699,19 +699,36 @@ vec3 sheetHeight(int which, vec2 g, float ripple) {
   return vec3(h, rh * hr + vec2(-rh.y, rh.x) * hp);
 }
 
+// Project the finite thickness of a sheet onto the disk. The pixel spans
+// a parallelogram there and the layer adds a third, slanted interval. The
+// two axes below have the same covariance as all three intervals together,
+// so hardware anisotropic filtering integrates through the depth as well.
+void volumeFootprint(inout vec2 x, inout vec2 y, vec2 z) {
+  float a = x.x * x.x + y.x * y.x + z.x * z.x;
+  float b = x.y * x.y + y.y * y.y + z.y * z.y;
+  float c = x.x * x.y + y.x * y.y + z.x * z.y;
+  float det = sqrt(max(a * b - c * c, 0.0));
+  float scale = inversesqrt(max(a + b + 2.0 * det, 1e-12));
+  x = vec2(a + det, c) * scale;
+  y = vec2(c, b + det) * scale;
+}
+
 // One sheet at the point Q. "first" says whether the line of sight meets
 // its dust before its gas.
-void sheet(inout vec3 L, inout float T, vec3 Q, int which, bool first, float slant, float alongOrbit, float lam, float foot, vec2 gx, vec2 gy) {
+void sheet(inout vec3 L, inout float T, vec3 Q, vec3 d, int which, bool first, float slant, float alongOrbit, float lam, float foot, vec2 gx, vec2 gy, float time) {
   float r = length(Q.xz);
   // At the turn from the arc into the foreground, a grazing ray looks
   // along the orbit and several fine fibres project into the same pixel.
   float footprint = 1.0 + 3.0 * alongOrbit * smoothstep(3.0, 13.0, slant);
-  vec4 p = gasAt(Q.xz, float(which), gx * footprint, gy * footprint);
+  float thickness = mix(0.006, 0.017, smoothstep(3.2, 7.5, r));
+  vec2 dz = gasStep(Q.xz, d.xz * (thickness * slant));
+  volumeFootprint(gx, gy, dz);
+  vec4 p = gasAt(Q.xz, float(which), gx * footprint, gy * footprint, time);
   // Near the hole the gas is drawn out into long fibres; further out the
   // flow is slower and it breaks into short tufts.
-  float tuft = 0.8 * smoothstep(3.5, 8.5, r);
+  float tuft = 0.64 * smoothstep(3.2, 8.5, r);
   float n = clamp(0.5 + ((which == 0 ? p.r : p.g) - 0.5) * (1.0 - tuft) + (p.b - 0.5) * tuft * 1.15, 0.0, 1.0);
-  float c = p.a;
+  float c = clamp(mix(0.5, p.a, 1.3), 0.0, 1.0);
   // A ragged outer edge: clouds and bright fibres reach further out than
   // the gaps between them.
   float reachOut = c + 0.4 * (n - 0.5);
@@ -720,10 +737,14 @@ void sheet(inout vec3 L, inout float T, vec3 Q, int which, bool first, float sla
   // of each pixel so this transition also stays smooth on small screens.
   float body = smoothstep(uGasBody.x - 0.18 - foot, uGasBody.x + 0.65 + foot, r) * rim;
   float g = gasShift(max(r, 1.6), lam);
-  float depth = uGasDepth.x * body * pow(r / 3.0, -uGasDepth.y) * pow(2.0 * n, uGasDepth.z) * pow(2.0 * c, uGasDepth.w);
-  // Deep gas near the hole is an even wall of light; further out the
-  // fibres differ in brightness.
-  vec3 glow = gasGlow(r, 1.0 + uGasHeat.z * (2.0 * n - 1.0), g) * mix(0.9 + 0.2 * n, 0.45 + 2.2 * n * n, smoothstep(2.5, 5.5, r)) * (0.6 + 0.8 * c);
+  float depth = uGasDepth.x * body * pow(r / 3.0, -uGasDepth.y)
+              * pow(2.0 * n, uGasDepth.z) * pow(max(2.0 * c, 0.01), uGasDepth.w);
+  // Dense knots glow through neighbouring translucent wisps. Let the
+  // hottest gas merge into a sheet rather than cutting out each strand.
+  float flow = (n - 0.5) + 0.9 * (c - 0.5);
+  float heat = 1.0 + uGasHeat.z * flow;
+  float emission = exp2(flow * mix(0.86, 4.4, smoothstep(2.8, 6.7, r)));
+  vec3 glow = gasGlow(r, heat, g) * emission;
   // Thinner gas and dust reach further out than the bright gas, in fibres
   // of their own. The gas glows in the light of the inner disk. It has the
   // colour of the bright gas at the same radius, and beyond the edge of the
@@ -734,14 +755,16 @@ void sheet(inout vec3 L, inout float T, vec3 Q, int which, bool first, float sla
   // even colour, so it is never taken as thicker than at the slant
   // uGasEmber.x: it stays tufts of light on the dark. The dust in it dims
   // what lies behind a little.
-  float grit = smoothstep(0.38, 0.72, which == 0 ? p.g : p.r) * (0.4 + 1.2 * n);
+  float grit = smoothstep(0.22, 0.83, (which == 0 ? p.g : p.r) + 0.33 * flow) * (0.45 + 1.1 * n);
   float dustRim = 1.0 - smoothstep(1.1 * uGasBody.y, 1.7 * uGasBody.y, r);
-  float dustDepth = uGasVeil.z * smoothstep(uGasDust.x, uGasDust.x + 3.0, r) * dustRim * grit * grit * slant;
-  vec3 tint = gasGlow(min(r, 0.75 * uGasBody.y), 1.0, g);
+  float meanDust = uGasVeil.z * smoothstep(uGasDust.x, uGasDust.x + 3.0, r) * dustRim * slant;
+  float dustDepth = meanDust * grit * grit;
+  vec3 tint = gasGlow(min(r, 0.73 * uGasBody.y), 0.87 + 0.29 * flow, g);
   float far = pow(max(r / (uGasEmber.z * uGasBody.y), 1.0), -uGasEmber.y);
   vec3 dustGlow = tint * (uGasVeil.w * uGasBody.z * 9.0 / (r * r) * far * pow(g, 4.0 * uGasDust.y) / dot(tint, LUMA));
-  float ember = 1.0 - exp(-dustDepth * min(1.0, uGasEmber.x / slant));
-  float shade = exp(-uGasDust.w * min(dustDepth, 2.0));
+  float ember = exp2(3.0 * flow) * (1.0 - exp(-dustDepth * min(1.0, uGasEmber.x / slant)));
+  // Diffuse dust absorbs over a larger column than the hot knots.
+  float shade = exp(-uGasDust.w * mix(min(dustDepth, 2.0), meanDust * 0.4, 0.74));
   if (first) { L += T * dustGlow * ember; T *= shade; }
   layer(L, T, glow, depth * slant);
   if (!first) { L += T * dustGlow * ember; T *= shade; }
@@ -756,7 +779,7 @@ vec3 layerPoint(vec3 P, vec3 d, float invDy, float height) {
 
 // Where the line of sight goes through the disk at the point P, travelling
 // along d: half of the veil, the two sheets, the other half of the veil.
-void crossing(inout vec3 L, inout float T, vec3 P, vec3 d, float lam, float foot, vec2 gx, vec2 gy) {
+void crossing(inout vec3 L, inout float T, vec3 P, vec3 d, float lam, float foot, vec2 gx, vec2 gy, float time) {
   float r0 = length(P.xz);
   float slant = inversesqrt(d.y * d.y + 0.025 * 0.025);
   float invDy = d.y * slant * slant;
@@ -770,8 +793,8 @@ void crossing(inout vec3 L, inout float T, vec3 P, vec3 d, float lam, float foot
   vec3 Q0 = layerPoint(P, d, invDy, lift), Q1 = layerPoint(P, d, invDy, -lift);
   vec3 h0, h1;
   for (int i = 0; i < 3; i++) {
-    h0 = sheetHeight(0, Q0.xz, ripple);
-    h1 = sheetHeight(1, Q1.xz, ripple);
+    h0 = sheetHeight(0, Q0.xz, ripple, time);
+    h1 = sheetHeight(1, Q1.xz, ripple, time);
     Q0 = mix(Q0, layerPoint(P, d, invDy, h0.x), 0.75);
     Q1 = mix(Q1, layerPoint(P, d, invDy, h1.x), 0.75);
   }
@@ -784,24 +807,123 @@ void crossing(inout vec3 L, inout float T, vec3 P, vec3 d, float lam, float foot
   bool ends = r0 < 1.2;
   bool on0 = !(ends && dot(Q0 - P, d) > 0.0), on1 = !(ends && dot(Q1 - P, d) > 0.0);
   float open = smoothstep(1.0, 1.7, r0);
-  veil(L, T, layerPoint(P, d, invDy, way * 1.5 * thick), 0.133 * open, slant, lam);
-  veil(L, T, layerPoint(P, d, invDy, way * 0.5 * thick), 0.367 * open, slant, lam);
-  // Visit the visible sheets front to back. Keep a single copy of the
-  // material evaluation in the program, whichever sheet comes first.
+  // A single front-to-back traversal keeps both material evaluations
+  // shared across layers. Four diffuse samples bracket the visible sheets.
   int sheets = int(on0) + int(on1);
   bool startOnTop = on0 && (!on1 || topFirst);
-  for (int i = 0; i < sheets; i++) {
-    bool top = (i == 0) == startOnTop;
-    sheet(L, T, top ? Q0 : Q1, top ? 0 : 1, top ? way > 0.0 : way < 0.0,
-          top ? s0 : s1, alongOrbit, lam, foot, gx, gy);
+  for (int i = 0; i < 4 + sheets; i++) {
+    if (i >= 2 && i < 2 + sheets) {
+      bool top = (i == 2) == startOnTop;
+      sheet(L, T, top ? Q0 : Q1, d, top ? 0 : 1, top ? way > 0.0 : way < 0.0,
+            top ? s0 : s1, alongOrbit, lam, foot, gx, gy, time);
+    } else {
+      float offset = 1.5 - float(i < 2 ? i : i - sheets);
+      vec3 Q = layerPoint(P, d, invDy, way * offset * thick);
+      float share = abs(offset) > 1.0 ? 0.133 : 0.367;
+      veil(L, T, Q, share * open, slant, lam, time, foot);
+    }
+    if (T < 0.001) break;
   }
-  veil(L, T, layerPoint(P, d, invDy, -way * 0.5 * thick), 0.367 * open, slant, lam);
-  veil(L, T, layerPoint(P, d, invDy, -way * 1.5 * thick), 0.133 * open, slant, lam);
 }
 
-// Light of the disk along the line of sight rd, and the share of the light
-// from behind that it lets through. Nothing further than "reach" counts.
-vec4 diskLight(vec3 rd, float reach) {
+// After almost a full turn, the entire luminous annulus can fit inside a
+// single pixel. Project its peak and radial spread using the same geodesic
+// table as the planet. Convolve that profile with the pixel beam, preserving
+// the integral. Each image has its own radius, width and Doppler shift.
+vec3 compressedImage(float b, float psi, float lam, float pixel) {
+  float peak = uGasBody.x + 0.62;
+  vec3 proj = lensLookup(peak, psi);
+  float width = max(0.0, proj.z) * 0.56;
+  float sigma = length(vec2(width, 0.55 * pixel));
+  float x = (b - proj.x) / sigma;
+  float coverage = width / sigma * exp(-0.5 * x * x);
+  return gasGlow(peak, 1.04, gasShift(peak, lam)) * (uRing * coverage);
+}
+
+// A small ocean world on an inclined orbit. Trace its image in the same
+// ray plane as the disk, including the faint secondary on the opposite side.
+uniform vec4 uPlanet;
+uniform float uTime;
+vec3 planetShade(vec3 n, vec3 rd, float edge) {
+  vec3 sun = normalize(-uPlanet.xyz);
+  float lit = dot(n, sun);
+  float key = pow(smoothstep(-0.16, 1.0, lit), 1.3);
+  vec3 axis = normalize(vec3(0.34, 1.0, 0.0));
+  float spin = uTime * 0.035;
+  vec3 sn = n * cos(spin) + cross(axis, n) * sin(spin) + axis * dot(axis, n) * (1.0 - cos(spin));
+  float clouds = fbm3(vec3(sn.x * 3.0, dot(sn, axis) * 9.0, sn.z * 3.0) + 5.0, 4);
+  float cover = smoothstep(0.47, 0.75, clouds);
+  vec3 albedo = mix(vec3(0.041, 0.116, 0.205), vec3(0.58, 0.62, 0.67), cover);
+  vec3 light = vec3(1.00, 0.90, 0.76);
+  vec3 c = albedo * light * (1.58 * key + 0.024);
+  float spec = max(0.0, dot(n, normalize(sun - rd)));
+  c += light * (pow(spec, 95.0) * 4.0 * (1.0 - cover) * max(lit, 0.0));
+  // A thin, forward-scattering atmosphere. The sunlit rim must survive
+  // the camera filter even at just a few pixels across.
+  float arc = smoothstep(-0.18, 0.76, lit);
+  c += mix(vec3(0.13, 0.51, 1.0), light, arc) * (0.02 + 1.75 * arc) * exp(-8.0 * edge);
+  return c;
+}
+
+// Linearise the lens map locally at the planet's radius. Its gradient
+// points across the ray in the orbital plane, the other transverse axis
+// is normal to that plane. These are also the two axes of a pixel's beam.
+vec4 planetImage(vec3 e, float b, float pixel, out float angle) {
+  vec3 P = uPlanet.xyz;
+  float radius = uPlanet.w;
+  vec3 normal = cross(uCamDir, e);
+  float off = dot(P, normal);
+  angle = 0.0;
+  if (abs(off) > 1.5 * radius || radius <= 0.0) return vec4(0.0);
+  float r = length(P);
+  float psi = atan(dot(P, e), dot(P, uCamDir));
+  // Close to alignment a planet spanning the axis can appear on both sides.
+  angle = psi < 0.0 && b >= B_CRIT ? psi + TAU : psi;
+  vec3 L = lensLookup(r, abs(angle));
+  if (angle < 0.0) L.xz = -L.xz;
+  vec2 grad = vec2(L.z, L.y / r);
+  float scale = max(length(grad), 1e-5);
+  float radial = (b - L.x) / scale;
+  float dist = length(vec2(radial, off));
+  vec2 footprint = pixel * vec2(1.0 / scale, abs(dot(P, e)) / max(b, pixel));
+  float major = max(footprint.x, footprint.y);
+  if (dist > radius + 3.0 * major) return vec4(0.0);
+  float aa = max(1e-5, 0.68 * length(footprint * vec2(radial, off)) / max(dist, 1e-5));
+  float area = smoothstep(-aa, aa, radius - dist);
+  // A secondary image can be narrower than a pixel. Integrate a chord of
+  // the projected sphere across the long axis instead of sampling its rim.
+  float narrow = smoothstep(0.23 * radius, 0.77 * radius, major);
+  if (narrow > 0.0) {
+    vec2 p = footprint.x > footprint.y ? vec2(radial, off) : vec2(off, radial);
+    float halfChord = sqrt(max(0.0, radius * radius - p.y * p.y));
+    float sigma = length(vec2(0.68 * major, 0.58 * halfChord));
+    float x = p.x / max(sigma, 1e-6);
+    float coverage = min(1.0, 0.798 * halfChord / sigma) * exp(-0.5 * x * x);
+    area = mix(area, coverage, narrow);
+    if (area <= 0.0) return vec4(0.0);
+    radial *= 1.0 - narrow * step(footprint.y, footprint.x);
+    off *= 1.0 - narrow * step(footprint.x, footprint.y);
+    dist = length(vec2(radial, off));
+  }
+  vec3 ph = uCamDir * cos(angle) + e * sin(angle);
+  vec3 pt = e * cos(angle) - uCamDir * sin(angle);
+  vec3 across = (ph * grad.x + pt * grad.y) / scale;
+  vec3 ray = (pt * grad.x - ph * grad.y) / scale;
+  vec3 n = normalize(across * radial - normal * off - ray * sqrt(max(0.0, radius * radius - dist * dist)));
+  vec3 color = planetShade(n, ray, max(0.0, 1.0 - dist / radius));
+  // Average the limb and any specular glint when they cannot be resolved.
+  float phase = 0.5 + 0.5 * dot(ray, P / r);
+  color = mix(color, vec3(0.21, 0.26, 0.31) * phase, narrow);
+  return vec4(color * area, area);
+}
+
+void addPlanet(inout vec3 L, inout float T, vec4 planet) {
+  L += T * planet.rgb;
+  T *= 1.0 - planet.a;
+}
+
+// Ordered radiance and transmittance from the camera to the sky.
+vec4 diskLight(vec3 rd) {
   float cosT = dot(rd, -uCamDir);
   vec3 rayNormal = cross(rd, uCamDir);
   float sinT = length(rayNormal);
@@ -809,13 +931,13 @@ vec4 diskLight(vec3 rd, float reach) {
   // The side of the hole the line of sight passes on. Aimed straight at the
   // hole it has no side: any one will do.
   vec3 e = sinT > 1e-7 ? cross(uCamDir, rayNormal) / sinT : normalize(cross(uCamDir, vec3(0.0, 0.0, 1.0)));
-  // The line of sight goes through the disk plane at the angle psi around
-  // the hole, and again half a turn later.
+  // The line of sight crosses the disk at psi and then at intervals of
+  // half a turn. Use the projected profile for unresolved higher orders.
   float psi = atan(-uCamDir.y, e.y) + PI;
   float sp = sin(psi), cp = cos(psi);
   vec3 Ph = uCamDir * cp + e * sp, Pt = e * cp - uCamDir * sp;
   float lam = -b * cross(e, uCamDir).y;
-  vec2 ua = rayAt(b, psi), ub = rayAt(b, psi + PI);
+  vec3 ua = rayAt(b, psi), ub = rayAt(b, psi + PI);
   // A sheet lies off the plane, so the line of sight can meet it outside
   // the hole and reach the plane only inside: those lines count too.
   float lo = 1.0 / (1.7 * uGasBody.y), hi = 2.5;
@@ -828,17 +950,44 @@ vec4 diskLight(vec3 rd, float reach) {
   vec2 ax = dFdx(Pa.xz), ay = dFdy(Pa.xz), bx = dFdx(Pb.xz), by = dFdy(Pb.xz);
   vec2 gax = gasStep(Pa.xz, ax), gay = gasStep(Pa.xz, ay);
   vec2 gbx = gasStep(Pb.xz, bx), gby = gasStep(Pb.xz, by);
+  // Different paths show the gas at different emission times. Convert
+  // rs/c to animation seconds by matching the orbital speed at radius 1.
+  vec2 delay = vec2(ua.z, ub.z) * (0.70710678 / max(0.01, uGasTime.y));
+  vec2 time = uGasTime.xx - delay;
+  // Carry the angular part of that time gradient into the beam as well.
+  vec2 speed = uGasTime.y / TAU * pow(vec2(ia, ib), vec2(1.5));
+  vec2 dx = speed * dFdx(delay), dy = speed * dFdy(delay);
+  gax.x += dx.x; gay.x += dy.x;
+  gbx.x += dx.y; gby.x += dy.y;
   float fa = min(2.2 * length(vec2(dot(Pa.xz, ax), dot(Pa.xz, ay))) / max(length(Pa.xz), 0.5), 2.0);
   float fb = min(2.2 * length(vec2(dot(Pb.xz, bx), dot(Pb.xz, by))) / max(length(Pb.xz), 0.5), 2.0);
   vec3 L = vec3(0.0);
   float T = 1.0;
-  int crossings = okB && distance(Pb, cameraPosition) < reach ? 2 : 1;
+  float pixel = max(1e-5, length(vec2(dFdx(b), dFdy(b))));
+  float blend = smoothstep(0.50 * PI, 0.78 * PI, psi);
+  float objectAngle;
+  vec4 planet = planetImage(e, b, pixel, objectAngle);
+  if (objectAngle <= psi) addPlanet(L, T, planet);
+  int crossings = (blend < 1.0 && okB) || objectAngle > psi ? 2 : 1;
   for (int i = 0; i < crossings; i++) {
     bool near = i == 0;
-    if (near && !(okA && distance(Pa, cameraPosition) < reach)) continue;
+    if (!near && objectAngle > psi && objectAngle <= psi + PI) addPlanet(L, T, planet);
+    if (near ? !okA : (!okB || blend >= 1.0)) continue;
     if (T <= 0.003) break;
+    vec3 L0 = L;
+    float T0 = T;
     crossing(L, T, near ? Pa : Pb, near ? da : db, lam, near ? fa : fb,
-             near ? gax : gbx, near ? gay : gby);
+             near ? gax : gbx, near ? gay : gby, near ? time.x : time.y);
+    if (!near) {
+      // The underside receives less direct light from the inner disk.
+      L = L0 + (L - L0) * (1.0 - blend) * uReturn * mix(vec3(1.0, 0.77, 0.60), vec3(1.0), uReturn);
+      T = mix(T, T0, blend);
+    }
+  }
+  if (objectAngle > psi + PI) addPlanet(L, T, planet);
+  if (T > 0.001 && b >= B_CRIT - 3.0 * pixel && b < B_CRIT + 0.38) {
+    if (blend > 0.0) L += T * blend * compressedImage(b, psi + PI, lam, pixel);
+    L += T * compressedImage(b, psi + TAU, lam, pixel);
   }
   return vec4(L, T);
 }
@@ -852,28 +1001,45 @@ void main() {
 }
 `;
 
+const GLSL_VIEW = /* glsl */`
+varying vec2 vNdc;
+uniform mat4 uProjInv;
+uniform mat4 uCamWorld;
+uniform vec3 uCamDir;
+uniform float uDist;
+vec3 viewRay() {
+  vec4 v = uProjInv * vec4(vNdc, 1.0, 1.0);
+  return normalize((uCamWorld * vec4(v.xyz / v.w, 0.0)).xyz);
+}
+`;
+
+const diskFrag = /* glsl */`
+${GLSL_COMMON}
+${GLSL_VIEW}
+${GLSL_GAS}
+void main() {
+  vec4 gas = diskLight(viewRay());
+  gl_FragColor = vec4(gas.rgb, 1.0 - gas.a);
+}
+`;
+
 const skyFrag = /* glsl */`
 ${GLSL_COMMON}
 #define SKY_W ${SKY_W}
 #define SKY_L0 ${SKY_L0.toFixed(6)}
 #define SKY_L1 ${SKY_L1.toFixed(6)}
-varying vec2 vNdc;
-uniform mat4 uProjInv;
-uniform mat4 uCamWorld;
-uniform vec3 uCamPos;
-uniform vec3 uCamDir;
-uniform float uDist;
+${GLSL_VIEW}
 uniform sampler2D uSky;
 uniform vec4 uFog;         // brightness and radius of the core glow, then of the halo
-uniform float uRing;
-uniform float uCoarse;     // 1 when light is stored in 8 bits
 uniform float uStars;
-uniform float uEinstein;   // Einstein angle of the hole for the far sky, radians
+uniform float uPointSize;  // width of an unresolved star in render pixels
 uniform float uPxPerRad;
 uniform vec3 uGalaxy;      // direction of a faint background galaxy
 uniform vec3 uMwNormal;    // Milky Way plane normal
 uniform vec3 uMwCentre;    // direction of the galactic centre, in that plane
+#ifdef PACK_LIGHT
 ${GLSL_GAS}
+#endif
 const vec3 FOG_CORE = vec3(0.42, 0.90, 0.82);
 const vec3 FOG_HALO = vec3(0.42, 0.86, 1.00);
 vec2 octa(vec3 d) {
@@ -892,28 +1058,26 @@ vec3 octaDecode(vec2 uv) {
   return normalize(d);
 }
 
-// A faint Milky Way: unresolved starlight in a band along the galactic plane,
-// wider and warmer towards the galactic centre, broken by a dark dust rift
-// and scattered dust clouds. 'dens' scales the resolved star density.
+// A band of unresolved stars, interrupted by dust at several scales.
+// Evaluate it in the warped direction, so it splits and wraps with the sky.
 vec3 milkyWay(vec3 d, out float dens) {
   float lat = dot(d, uMwNormal);
   float lon = atan(dot(d, cross(uMwNormal, uMwCentre)), dot(d, uMwCentre));
   float bulge = exp(-lon * lon / 0.45);
-  float width = 0.075 + 0.085 * bulge;
+  float width = 0.052 + 0.092 * bulge;
   float band = exp(-lat * lat / (width * width));
   dens = 0.0;
-  if (band < 0.004) return vec3(0.0);
-  float n1 = fbm3(d * 7.0, 4);
-  float n2 = fbm3(d * 19.0 + 4.0, 3);
-  float riftLat = lat + 0.02 * (fbm3(d * 11.0 + 9.0, 3) - 0.5);
-  float rift = exp(-riftLat * riftLat / (0.16 * width * width)) * smoothstep(0.32, 0.58, n1);
-  float clouds = smoothstep(0.55, 0.75, n2) * 0.55 * band;
-  float dust = clamp(0.85 * rift + clouds, 0.0, 0.92);
-  dens = band * (0.45 + 0.55 * n1) * (1.0 - 0.8 * dust);
-  vec3 tint = mix(vec3(0.62, 0.70, 0.88), vec3(1.00, 0.86, 0.68), 0.8 * bulge);
-  return tint * band * (0.3 + 0.7 * n1 * n1) * (1.0 - dust) * (0.7 + 0.6 * bulge);
+  if (band < 0.003) return vec3(0.0);
+  float n1 = fbm3(d * 21.0, 5);
+  float n2 = fbm3(d * 113.0 + 4.0, 4);
+  float cloud = 0.7 * n1 + 0.3 * n2;
+  float lane = lat / width + 0.8 * (fbm3(d * 35.0 + 9.0, 4) - 0.5);
+  float rift = exp(-lane * lane * 4.5) * smoothstep(0.20, 0.64, n1);
+  float extinction = (1.0 - 0.9 * rift) * (1.0 - 0.71 * smoothstep(0.4, 0.79, n2));
+  dens = band * cloud * extinction;
+  vec3 tint = mix(vec3(0.38, 0.57, 0.94), vec3(0.98, 0.79, 0.65), bulge * n1);
+  return tint * dens * (0.25 + 2.0 * cloud * cloud);
 }
-
 
 // One layer of stars, at most one per sky cell. Counts follow a power law
 // in brightness, N(>F) ~ F^-slope from bMin up to bMax, so most stars are
@@ -926,21 +1090,33 @@ vec3 starLayer(vec3 d, vec2 unit, mat3 lens, float cells, float dens, float bMin
   for (int j = -1; j <= 1; j++) {
     for (int i = -1; i <= 1; i++) {
       vec2 o = vec2(float(i), float(j));
-      vec2 c = ci + o + seed;
+      // Cross an octahedron seam by reflecting the neighbour back onto
+      // the sphere before hashing its ID. The same star spans both edges.
+      vec2 cell = ci + o;
+      if (cell.x < 0.0 || cell.x >= cells) {
+        cell = cells - 1.0 - cell + vec2(sign(cell.x) * cells, 0.0);
+      }
+      if (cell.y < 0.0 || cell.y >= cells) {
+        cell = cells - 1.0 - cell + vec2(0.0, sign(cell.y) * cells);
+      }
+      vec2 c = cell + seed;
       vec3 h = hash23(c);
       // Per star, not per pixel: every pixel must agree on whether it exists.
+      if (h.z >= 4.0 * dens) continue;
       float clump = vnoise(c / 7.0 + seed * 0.37);
-      float dn = dens * (0.35 + 1.3 * smoothstep(0.3, 0.8, clump)) * (1.0 + 4.0 * mw);
-      if (h.z < dn) {
+      float dn = dens * (0.35 + 1.3 * smoothstep(0.3, 0.8, clump)) * (1.0 + 2.2 * mw);
+      if (h.z < dn + 0.03) {
         // Offset to the star on the sky, turned into screen pixels: the lens
         // stretches the sky around the hole, and the star's image stays round.
-        vec3 diff = octaDecode((ci + o + h.xy) / cells) - d;
-        vec2 sp = vec2(dot(diff, lens[0]), dot(diff, lens[1])) * lens[2].xy * uPxPerRad;
+        vec3 diff = octaDecode((cell + h.xy) / cells) - d;
+        vec2 sp = vec2(dot(diff, lens[0]), dot(diff, lens[1])) * lens[2].xy * (uPxPerRad / uPointSize);
         float d2 = dot(sp, sp);
+        if (d2 > 90.0) continue;
         float br = min(bMin * pow(max(hash21(c + 19.7), 1e-4), -1.0 / slope), bMax);
         float tk = 2800.0 + 9000.0 * pow(hash21(c + 5.1), 1.4);
-        float halo = 0.035 * exp(-d2 / 16.0) * smoothstep(0.08, 0.8, br);
-        col += mix(vec3(1.0), blackbody(tk), 0.8) * (br * (exp(-d2 / 1.3) + halo));
+        float halo = 0.024 * exp(-d2 / 13.5) * smoothstep(0.025, 0.45, br);
+        float brightness = br * smoothstep(-0.03, 0.03, dn - h.z);
+        col += mix(vec3(1.0), blackbody(tk), 0.78) * brightness * (exp(-d2 / 1.04) + halo);
       }
     }
   }
@@ -958,150 +1134,68 @@ vec3 galaxy(vec3 d) {
   vec2 q = vec2(g.x, g.y / 0.34);
   float rr = length(q);
   float arms = 0.6 + 0.4 * cos(2.0 * (atan(q.y, q.x) - 1.7 * log(rr + 1.0)));
-  float lane = 1.0 - 0.5 * exp(-pow((g.y + 1.0) / 0.9, 2.0)) * smoothstep(2.0, 8.0, abs(g.x));
+  float lane = 1.0 - 0.5 * exp(-pow(abs(g.y + 1.0) / 0.9, 2.0)) * smoothstep(2.0, 8.0, abs(g.x));
   return vec3(0.74, 0.80, 1.00) * (exp(-rr / 12.0) * arms * lane * 0.034)
        + vec3(1.00, 0.88, 0.72) * (exp(-dot(g, g) / 9.0) * 0.05);
 }
 
-// The sky in direction 'd', reached by a ray that was bent by 'turn' radians.
-// Near the hole the sky is stretched into arcs around the Einstein ring and
-// lies deep in the glare of the disk, so starlight thins out with the bending.
-vec3 starfield(vec3 d, float turn) {
-  float fade = mix(0.10, 1.0, 1.0 - smoothstep(0.10, 0.36, turn)) * (1.0 - smoothstep(1.7, 2.7, turn));
-  vec2 unit = octa(d);
-  float mwDens;
-  vec3 mw = milkyWay(d, mwDens);
+// x is the escape angle and y its derivative with respect to b.
+vec2 skyAngle(float b) {
+  float delta = max(b - B_CRIT, 1e-5);
+  float f = clamp((log(delta) - SKY_L0) / (SKY_L1 - SKY_L0), 0.0, 1.0) * float(SKY_W - 1);
+  int i = int(f);
+  vec2 a = texelFetch(uSky, ivec2(i, 0), 0).rg;
+  vec2 z = texelFetch(uSky, ivec2(min(i + 1, SKY_W - 1), 0), 0).rg;
+  return mix(a, z, fract(f)) / vec2(1.0, delta);
+}
 
-  // The hole as a point lens: a source at angle beta from the axis appears
-  // at theta, stretched by theta/beta around the hole and squeezed along the
-  // radius. Columns: tangential and radial unit vectors, the two factors.
-  vec3 axis = -normalize(uCamPos);
-  vec3 tn = cross(axis, d);
-  tn = dot(tn, tn) > 1e-8 ? normalize(tn) : normalize(cross(d, vec3(0.0, 1.0, 0.0)));
-  float beta = acos(clamp(dot(d, axis), -1.0, 1.0));
-  float root = sqrt(beta * beta + 4.0 * uEinstein * uEinstein);
-  mat3 lens = mat3(tn, cross(d, tn),
-                   vec3(min((beta + root) / (2.0 * max(beta, 1e-3)), 6.0), 0.5 + 0.5 * beta / root, 0.0));
-
-  // Field stars (a few bright, many faint) and a dense layer of barely
-  // resolved ones that gives the sky its texture.
-  vec3 col = starLayer(d, unit, lens, 180.0, 0.30, 0.0040, 1.2, 1.25, 0.0, mwDens)
-           + starLayer(d, unit, lens, 520.0, 0.15, 0.0020, 0.03, 1.6, 31.0, mwDens);
-  col = (col * uStars + mw * 0.006 + galaxy(d) * 2.0) * fade;
-
-  // Space itself: almost black, with the faintest cool cast.
-  float n1 = fbm3(d * 3.0 + 1.7, 2);
-  col += vec3(0.0010, 0.0038, 0.0046) * (0.6 + 0.8 * n1);
+vec3 starfield(vec3 rd, float sinT, float cosT, float b) {
+  vec2 ray = skyAngle(b);
+  vec3 side = normalize(cross(rd, uCamDir));
+  vec3 d = normalize(uCamDir * cos(ray.x) + cross(uCamDir, side) * sin(ray.x));
+  // Invert the local map from sensor to sky, in the tangential and radial
+  // directions. One axis depends on the escape angle, the other on its
+  // derivative. Limit the flux gain close to a caustic.
+  vec2 mag = vec2(sinT / max(abs(sin(ray.x)), 1e-4),
+                  sinT / max(b * cosT * abs(ray.y), 1e-4));
+  float flux = sqrt(min(3.0, mag.x * mag.y));
+  mat3 lens = mat3(side, cross(d, side), vec3(clamp(mag, 0.055, 6.0), 0.0));
+  // Suppress unresolved, heavily demagnified images near the shadow.
+  float visibility = smoothstep(0.035, 0.19, flux);
+  vec3 col = vec3(0.0026, 0.0052, 0.0089) * (0.55 + 0.75 * fbm3(d * 4.0 + 1.7, 2));
+  if (visibility > 0.0) {
+    float mwDens;
+    vec3 mw = milkyWay(d, mwDens);
+    vec2 unit = octa(d);
+    vec3 stars = starLayer(d, unit, lens, 192.0, 0.23, 0.007, 1.2, 1.14, 0.0, mwDens)
+               + starLayer(d, unit, lens, 480.0, 0.096, 0.0025, 0.026, 1.55, 31.0, mwDens);
+    col += visibility * (stars * uStars * flux + mw * 0.026 + galaxy(d) * 2.0);
+  }
   return col;
 }
 
-float skyAngle(float b) {
-  float f = clamp((log(b - B_CRIT) - SKY_L0) / (SKY_L1 - SKY_L0), 0.0, 1.0) * float(SKY_W - 1);
-  int i = int(f);
-  return mix(texelFetch(uSky, ivec2(i, 0), 0).r, texelFetch(uSky, ivec2(min(i + 1, SKY_W - 1), 0), 0).r, f - float(i));
-}
-
 void main() {
-  vec4 v = uProjInv * vec4(vNdc, 1.0, 1.0);
-  vec3 rd = normalize((uCamWorld * vec4(v.xyz / v.w, 0.0)).xyz);
+  vec3 rd = viewRay();
   float cosT = dot(rd, -uCamDir);
-  float sinT = sqrt(max(1.0 - cosT * cosT, 0.0));
+  float sinT = length(cross(rd, uCamDir));
   float b = uDist * sinT / sqrt(1.0 - 1.0 / uDist);
   bool facingHole = cosT > 0.05;
   vec3 col = vec3(0.0);
   if (!facingHole || b > B_CRIT + 2e-5) {
-    vec3 skyDirection = rd;
-    float turn = 0.0;
-    if (facingHole) {
-      vec3 e = (rd + uCamDir * cosT) / max(sinT, 1e-6);
-      float ang = skyAngle(b);
-      skyDirection = normalize(uCamDir * cos(ang) + e * sin(ang));
-      turn = ang - (PI - asin(sinT));
-    }
-    col = starfield(skyDirection, turn);
+    col = starfield(rd, sinT, cosT, b);
   }
   if (facingHole) {
     // Thin hot gas around the hole glows faintly. Most of the pale light
     // inside the shadow is not this but the glare of the disk.
     col += FOG_CORE * (uFog.x * exp(-b * b / (uFog.y * uFog.y))) + FOG_HALO * (uFog.z * exp(-b * b / (uFog.w * uFog.w)));
-    // Keep the photon ring narrow, with a faint shoulder as its light fades.
-    float dr = (b - B_CRIT - 0.035) / 0.03;
-    float ringLight = mix(exp(-dr * dr), exp(-0.045 * dr * dr), 0.10);
-    col += vec3(1.0, 0.90, 0.74) * (uRing * ringLight);
   }
-  // The disk, in front of all that.
-  vec4 gas = diskLight(rd, 1e9);
-  col = gas.rgb + col * gas.a;
-  col = max(col, 0.0);
-  // In 8 bits light is stored squeezed, so that it keeps its hue however
-  // bright it is and the dark sky gets most of the steps. A little noise
-  // turns the steps that are left into grain.
-  if (uCoarse > 0.5) {
-    col = sqrt(col / (1.0 + max(col.r, max(col.g, col.b))))
-        + (hash21(gl_FragCoord.xy) + hash21(gl_FragCoord.yx * 1.31 + 7.0) - 1.0) / 255.0;
-  }
-  gl_FragColor = vec4(col, 1.0);
-}
-`;
-
-const planetVert = /* glsl */`
-${GLSL_COMMON}
-${GLSL_LENS}
-varying vec3 vWorld;
-void main() {
-  vec3 P = (modelMatrix * vec4(position, 1.0)).xyz;
-  vWorld = P;
-  vec3 L, Ph, e;
-  float cpsi, spsi, sgn;
-  gl_Position = projectionMatrix * viewMatrix * vec4(lensImage(P, 0.0, L, Ph, e, cpsi, spsi, sgn), 1.0);
-}
-`;
-
-const planetFrag = /* glsl */`
-${GLSL_COMMON}
-varying vec3 vWorld;
-uniform vec4 uPlanet;      // xyz centre, w radius
-uniform float uTime;
-uniform mat4 uProjInv;
-uniform mat4 uCamWorld;
-uniform vec2 uViewport;
-uniform vec3 uCamDir;
-uniform float uDist;
-uniform float uCoarse;
-${GLSL_GAS}
-// An ocean world. Lit by the hot inner disk, a broad source, so the
-// terminator is soft; faintly lit from the disk plane on the side facing it.
-// Cloud bands drift as it spins, the ocean glints, and a thin atmosphere
-// brightens the limb and rings the planet when it is backlit.
-vec3 planetShade(vec3 hp, vec3 rd) {
-  vec3 n = normalize(hp - uPlanet.xyz);
-  vec3 toHole = normalize(-uPlanet.xyz);
-  float ndl = dot(n, toHole);
-  float key = pow(clamp((ndl + 0.22) / 1.22, 0.0, 1.0), 1.5);
-  float fill = clamp(n.y * (uPlanet.y > 0.0 ? -1.0 : 1.0), 0.0, 1.0) * 0.18;
-  vec3 axis = normalize(vec3(0.34, 1.0, 0.0));
-  float spin = uTime * 0.06;
-  vec3 sn = n * cos(spin) + cross(axis, n) * sin(spin) + axis * dot(axis, n) * (1.0 - cos(spin));
-  float clouds = fbm3(vec3(sn.x * 3.0, dot(sn, axis) * 9.0, sn.z * 3.0) + 5.0, 4);
-  float cover = smoothstep(0.50, 0.72, clouds);
-  vec3 albedo = mix(vec3(0.075, 0.105, 0.14), vec3(0.50, 0.52, 0.55), cover);
-  vec3 light = vec3(1.00, 0.93, 0.82);
-  vec3 c = albedo * light * (1.35 * key + fill);
-  vec3 hv = normalize(toHole - rd);
-  c += light * (pow(max(dot(n, hv), 0.0), 90.0) * 1.2 * (1.0 - cover) * step(0.0, ndl));
-  float limb = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 5.0);
-  float back = pow(max(dot(rd, toHole), 0.0), 6.0);
-  c += vec3(0.42, 0.60, 1.00) * limb * (0.05 + 0.55 * key + 1.4 * back);
-  return c;
-}
-void main() {
-  vec3 shade = planetShade(vWorld, normalize(vWorld - cameraPosition));
-  // The gas between the camera and the planet lies over it.
-  vec4 v = uProjInv * vec4(gl_FragCoord.xy / uViewport * 2.0 - 1.0, 1.0, 1.0);
-  vec3 rd = normalize((uCamWorld * vec4(v.xyz / v.w, 0.0)).xyz);
-  vec4 gas = diskLight(rd, distance(vWorld, cameraPosition));
-  vec3 col = gas.rgb + shade * gas.a;
-  if (uCoarse > 0.5) col = sqrt(col / (1.0 + max(col.r, max(col.g, col.b))));
+#ifdef PACK_LIGHT
+  // In the 8-bit path combine both layers before nonlinear encoding.
+  vec4 gas = diskLight(rd);
+  col = max(gas.rgb + col * gas.a, 0.0);
+  col = sqrt(col / (1.0 + max(col.r, max(col.g, col.b))))
+      + (hash21(gl_FragCoord.xy) + hash21(gl_FragCoord.yx * 1.31 + 7.0) - 1.0) / 255.0;
+#endif
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -1118,7 +1212,20 @@ const downFrag = /* glsl */`
 varying vec2 vUv;
 uniform sampler2D uTex;
 uniform vec2 uTexel;
+uniform bool uWide;
 void main() {
+  if (uWide) {
+    // A wider first reduction at high DPI. Integrate the whole footprint
+    // so a fine moving ring cannot fall between the four usual samples.
+    vec3 sum = vec3(0.0);
+    for (int y = 0; y < 4; y++) {
+      for (int x = 0; x < 4; x++) {
+        sum += texture2D(uTex, vUv + uTexel * (vec2(float(x), float(y)) - 1.5)).rgb;
+      }
+    }
+    gl_FragColor = vec4(sum * 0.0625, 1.0);
+    return;
+  }
   vec3 s = texture2D(uTex, vUv + uTexel * vec2(-1.0, -1.0)).rgb
          + texture2D(uTex, vUv + uTexel * vec2( 1.0, -1.0)).rgb
          + texture2D(uTex, vUv + uTexel * vec2(-1.0,  1.0)).rgb
@@ -1131,12 +1238,16 @@ const blurFrag = /* glsl */`
 varying vec2 vUv;
 uniform sampler2D uTex;
 uniform vec2 uDir;
+uniform vec4 uOffsets;
+uniform vec4 uWeights;
+vec3 taps(float spacing) {
+  vec2 d = uDir * spacing;
+  return texture2D(uTex, vUv + d).rgb + texture2D(uTex, vUv - d).rgb;
+}
 void main() {
-  vec2 o1 = uDir * 1.3846153846;
-  vec2 o2 = uDir * 3.2307692308;
-  vec3 c = texture2D(uTex, vUv).rgb * 0.2270270270;
-  c += (texture2D(uTex, vUv + o1).rgb + texture2D(uTex, vUv - o1).rgb) * 0.3162162162;
-  c += (texture2D(uTex, vUv + o2).rgb + texture2D(uTex, vUv - o2).rgb) * 0.0702702703;
+  vec3 c = texture2D(uTex, vUv).rgb * (1.0 - 2.0 * dot(uWeights, vec4(1.0)));
+  c += taps(uOffsets.x) * uWeights.x + taps(uOffsets.y) * uWeights.y;
+  c += taps(uOffsets.z) * uWeights.z + taps(uOffsets.w) * uWeights.w;
   gl_FragColor = vec4(c, 1.0);
 }
 `;
@@ -1172,7 +1283,11 @@ vec3 film(vec3 x) {
   float m = max(max(x.r, x.g), max(x.b, 1e-6));
   float t = m / pow(1.0 + pow(m / uGlowB.y, uGlowB.z), 1.0 / uGlowB.z);
   float burn = m * m / (m * m + uGlowB.w * uGlowB.w);
-  return t * mix(x / m, vec3(1.0, 0.89, 0.62), burn);
+  // Roll the hottest gas through pale straw to pearl. Keep a toe in the
+  // response so diffuse flare cannot turn the entire shadow grey.
+  vec3 peak = mix(vec3(1.0, 0.82, 0.49), vec3(1.0, 0.97, 0.84), smoothstep(1.0, 8.0, m));
+  vec3 chroma = mix(x / m, peak, burn);
+  return t * (m / (m + 0.044)) * chroma;
 }
 vec3 srgb(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
@@ -1182,11 +1297,6 @@ float hash(vec2 p) {
   p3 += dot(p3, p3.yzx + 33.33);
   return fract((p3.x + p3.y) * p3.z);
 }
-// Glare of the lens: every halo is the scene itself, blurred, and takes
-// its share of the light. The widest is blue-green: it turns the light of
-// the disk into the teal haze of the sky around it. The ones before it
-// are warm, and warmer as they widen, so that inside the hole, where all
-// of them reach, the haze stays grey.
 // The twisted fall reaches beyond the edges of the frame. There the frame
 // is mirrored: the streaked, turning gas hides the seam.
 vec2 mirror(vec2 uv) {
@@ -1200,12 +1310,14 @@ vec2 toScene(vec2 uv) {
 vec3 sceneAt(vec2 uv) {
   return light(uScene, toScene(uv));
 }
+// Wavelength-dependent scatter. The short tail largely follows the source
+// colour. Mid-distance halation favours red and the widest veil cools off.
 vec3 glare(vec2 uv) {
-  return light(uBloom1, uv) * vec3(1.00, 0.96, 0.92) * uGlowA.x
-    + light(uBloom2, uv) * vec3(1.00, 0.95, 0.90) * uGlowA.y
-    + light(uBloom3, uv) * vec3(1.00, 0.85, 0.70) * uGlowA.z
-    + light(uBloom4, uv) * vec3(1.00, 0.50, 0.28) * uGlowA.w
-    + light(uBloom5, uv) * vec3(0.08, 0.85, 1.45) * uGlowB.x;
+  return light(uBloom1, uv) * vec3(1.00, 0.91, 0.78) * uGlowA.x
+    + light(uBloom2, uv) * vec3(1.00, 0.60, 0.46) * uGlowA.y
+    + light(uBloom3, uv) * vec3(1.00, 0.51, 0.48) * uGlowA.z
+    + light(uBloom4, uv) * vec3(0.26, 0.83, 1.16) * uGlowA.w
+    + light(uBloom5, uv) * vec3(0.10, 0.86, 1.49) * uGlowB.x;
 }
 void main() {
   vec2 q = vUv - 0.5;
@@ -1240,15 +1352,18 @@ void main() {
       e += sceneAt(uHole.xy + unit * max(floor_, s * (1.0 - uFall.z * (float(k) + j) / 12.0)));
     }
     e *= direct / float(taps);
+    // The two branches meet at the same filtered radiance. Otherwise
+    // the widening shadow cuts a sharp dark seam through the moving gas.
+    float fade = 1.0 - uFall.w;
+    float gone = 1.0 - fade * fade * fade;
+    vec3 ring = light(uBloom1, toScene(uHole.xy + unit * 1.08)) * direct;
     if (r >= h) {
-      c = e + glare(toScene(uHole.xy + unit * s));
+      float join = gone * (1.0 - smoothstep(1.0, 1.10, s));
+      c = mix(e, ring, join) + glare(toScene(uHole.xy + unit * s));
     } else {
       // Inside the dark, what was in the shadow goes out. Near the edge the
       // light of the ring still spills in, and fades toward the centre.
-      float fade = 1.0 - uFall.w;
-      float gone = 1.0 - fade * fade * fade;
       float rim = pow(smoothstep(1.0 - uFall2.z, 1.0, x), 2.0);
-      vec3 ring = light(uBloom1, toScene(uHole.xy + unit * 1.1)) * direct;
       c = e * (1.0 - gone) + ring * (gone * rim) + glare(toScene(uHole.xy + unit * x)) * (fade + uFall.w * rim);
     }
   }
@@ -1267,7 +1382,7 @@ void main() {
 // ---- Start ----
 function prepareTables(distance) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker('./vendor/black-hole-tables-worker.js', { type: 'module' });
+    const worker = new Worker('./vendor/black-hole-tables-worker.js?v=2', { type: 'module' });
     worker.onmessage = ({ data }) => { worker.terminate(); resolve(data); };
     worker.onerror = event => { event.preventDefault(); worker.terminate(); reject(new Error(event.message)); };
     worker.postMessage(distance);
@@ -1303,9 +1418,8 @@ async function start() {
   const sinPerB = Math.sqrt(1 - 1 / D) / D;
   const tanShadow = Math.tan(Math.asin(B_CRIT * sinPerB));
   const smooth01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-  // Framing by aspect ratio. A wide frame has the hole on the right, its arc
-  // cropped by the top edge. A tall frame brings the hole near the centre
-  // and turns the disk further onto the diagonal.
+  // Keep both lensed arcs in view. Leave the lower left of a wide frame
+  // clear for the title, and bank the view further on a tall screen.
   function composition(aspect) {
     const wide = smooth01((aspect - 0.8) / 0.55);
     const hole = Math.min(look.holeTall * aspect, Math.max(look.hole, Math.min(1.125 * look.hole, 0.625 * look.hole * aspect)));
@@ -1362,24 +1476,27 @@ async function start() {
 
   // Scene.
   const gasUniforms = {
-    uRays: { value: null }, uGas: { value: null }, uGasTime: { value: new THREE.Vector3() },
+    uPlanet: { value: new THREE.Vector4() }, uTime: { value: 0 },
+    uLens: { value: null }, uRing: { value: look.ring }, uRays: { value: null }, uGas: { value: null }, uGasTime: { value: new THREE.Vector3() },
     uGasBody: { value: new THREE.Vector4() }, uGasDepth: { value: new THREE.Vector4() },
-    uGasSheet: { value: new THREE.Vector4() }, uGasHeat: { value: new THREE.Vector4() },
+    uGasSheet: { value: new THREE.Vector4() }, uReturn: { value: 1 }, uGasHeat: { value: new THREE.Vector4() },
     uGasVeil: { value: new THREE.Vector4() }, uGasDust: { value: new THREE.Vector4() }, uGasEmber: { value: new THREE.Vector3() }
   };
   const scene = new THREE.Scene();
   const camDir = new THREE.Vector3(0, 0, 1);
-  const viewport = new THREE.Vector2(1, 1);
   const tri = new THREE.BufferGeometry();
   tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
 
+  const viewUniforms = {
+    uProjInv: { value: camera.projectionMatrixInverse }, uCamWorld: { value: camera.matrixWorld },
+    uCamDir: { value: camDir }, uDist: { value: D }, uNoise: { value: null }
+  };
   const skyMat = new THREE.ShaderMaterial({
     vertexShader: skyVert, fragmentShader: skyFrag, depthTest: false, depthWrite: false,
-    uniforms: Object.assign({}, gasUniforms, {
-      uProjInv: { value: camera.projectionMatrixInverse }, uCamWorld: { value: camera.matrixWorld },
-      uCamPos: { value: camera.position }, uCamDir: { value: camDir }, uDist: { value: D },
-      uSky: { value: null }, uFog: { value: new THREE.Vector4() }, uRing: { value: 0 }, uCoarse: { value: hdr ? 0 : 1 },
-      uStars: { value: 0 }, uEinstein: { value: Math.sqrt(2 / D) }, uPxPerRad: { value: 1 },
+    defines: hdr ? {} : { PACK_LIGHT: 1 },
+    uniforms: Object.assign({}, viewUniforms, hdr ? {} : gasUniforms, {
+      uSky: { value: null }, uFog: { value: new THREE.Vector4() },
+      uStars: { value: 0 }, uPointSize: { value: 1 }, uPxPerRad: { value: 1 },
       uGalaxy: { value: new THREE.Vector3(...galaxyDir) }, uMwNormal: { value: new THREE.Vector3(...mwNormal) },
       uMwCentre: { value: new THREE.Vector3(...mwCentre) }
     })
@@ -1388,19 +1505,17 @@ async function start() {
   sky.frustumCulled = false;
   sky.renderOrder = -10;
   scene.add(sky);
-
-  const planetMat = new THREE.ShaderMaterial({
-    vertexShader: planetVert, fragmentShader: planetFrag, side: THREE.DoubleSide,
-    uniforms: Object.assign({}, gasUniforms, {
-      uLens: { value: null }, uCamDir: { value: camDir }, uSinScale: { value: sinPerB },
-      uPlanet: { value: new THREE.Vector4() }, uTime: { value: 0 }, uProjInv: { value: camera.projectionMatrixInverse },
-      uCamWorld: { value: camera.matrixWorld }, uViewport: { value: viewport }, uDist: { value: D }, uCoarse: { value: hdr ? 0 : 1 }
-    })
-  });
-  const planet = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), planetMat);
-  planet.frustumCulled = false;
-  planet.renderOrder = -5;
-  scene.add(planet);
+  // Two smaller programs can compile concurrently. The linear HDR buffer
+  // blends the premultiplied gas directly over the sky, without a copy.
+  if (hdr) {
+    const diskMat = new THREE.ShaderMaterial({
+      vertexShader: skyVert, fragmentShader: diskFrag, uniforms: { ...viewUniforms, ...gasUniforms },
+      depthTest: false, depthWrite: false, transparent: true, premultipliedAlpha: true
+    });
+    const disk = new THREE.Mesh(tri, diskMat);
+    disk.frustumCulled = false;
+    scene.add(disk);
+  }
 
   // Post: glare and camera response.
   const postScene = new THREE.Scene();
@@ -1409,8 +1524,29 @@ async function start() {
   postMesh.frustumCulled = false;
   postScene.add(postMesh);
   const passMat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: passVert, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
-  const downMat = passMat(downFrag, { uTex: { value: null }, uTexel: { value: new THREE.Vector2() } });
-  const blurMat = passMat(blurFrag, { uTex: { value: null }, uDir: { value: new THREE.Vector2() } });
+  const downMat = passMat(downFrag, { uTex: { value: null }, uTexel: { value: new THREE.Vector2() }, uWide: { value: false } });
+  const blurMat = passMat(blurFrag, {
+    uTex: { value: null }, uDir: { value: new THREE.Vector2() },
+    uOffsets: { value: new THREE.Vector4() }, uWeights: { value: new THREE.Vector4() }
+  });
+  // Pair adjacent taps through bilinear filtering. Changing the actual
+  // weights with the lens width avoids gaps and repeated edges at high DPI.
+  function blur(source, target, horizontal, width) {
+    const u = blurMat.uniforms;
+    u.uTex.value = source.texture;
+    u.uDir.value.set(horizontal ? 1 / source.width : 0, horizontal ? 0 : 1 / source.height);
+    const k = -0.5 / Math.pow(1.65 * width, 2);
+    let total = 1;
+    for (let i = 0; i < 4; i++) {
+      const x = 2 * i + 1;
+      const a = Math.exp(k * x * x), b = Math.exp(k * (x + 1) * (x + 1));
+      u.uOffsets.value.setComponent(i, x + b / (a + b));
+      u.uWeights.value.setComponent(i, a + b);
+      total += 2 * (a + b);
+    }
+    u.uWeights.value.multiplyScalar(1 / total);
+    pass(blurMat, target);
+  }
   const compositeMat = passMat(compositeFrag, {
     uScene: { value: null }, uBloom1: { value: null }, uBloom2: { value: null }, uBloom3: { value: null },
     uBloom4: { value: null }, uBloom5: { value: null }, uTime: { value: 0 }, uExposure: { value: 1 },
@@ -1424,7 +1560,7 @@ async function start() {
   }
 
   let sceneRT = null, glare = [], glareTmp = [];
-  let quality = mobile ? 0.8 : 1.0;
+  let quality = mobile ? 0.85 : 1.0;
   let lastW = 0, lastH = 0, lastDpr = 0, bufW = 0, bufH = 0;
   function freeTargets() {
     if (sceneRT) sceneRT.dispose();
@@ -1445,21 +1581,28 @@ async function start() {
     const cw = vs[0], ch = vs[1], dpr = vs[2];
     if (cw < 2 || ch < 2) return false;      // layout not ready (hidden tab); try again next frame
     lastW = cw; lastH = ch; lastDpr = dpr;
-    let tw = Math.round(cw * dpr * quality), th = Math.round(ch * dpr * quality);
-    const cap = mobile ? 1100000 : 2400000;
-    if (tw * th > cap) { const s = Math.sqrt(cap / (tw * th)); tw = Math.round(tw * s); th = Math.round(th * s); }
-    bufW = Math.max(32, tw); bufH = Math.max(32, th);
+    // With coverage integrated in the shader there is room for native UHD.
+    // Apply adaptive quality after the cap, or a trial on a very large
+    // canvas can spend the same number of pixels at both settings.
+    const cap = mobile ? 1700000 : 3840 * 2160;
+    const density = Math.min(dpr, Math.sqrt(cap / (cw * ch)), renderer.capabilities.maxTextureSize / Math.max(cw, ch));
+    bufW = Math.max(32, Math.round(cw * density * quality));
+    bufH = Math.max(32, Math.round(ch * density * quality));
     renderer.setPixelRatio(1);
     renderer.setSize(bufW, bufH, false);
     freeTargets();
     const opts = { type: texType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
-    sceneRT = new THREE.WebGLRenderTarget(bufW, bufH, Object.assign({}, opts, { depthBuffer: true, samples: mobile ? 0 : 4 }));
+    // All surfaces, including the planet's limb, have analytic coverage.
+    sceneRT = new THREE.WebGLRenderTarget(bufW, bufH, opts);
+    // Keep the halo widths tied to the apparent size of the hole, even
+    // at UHD. Overspacing the blur taps would echo bright points.
+    const diameter = composition(bufW / bufH).focal * tanShadow * bufH;
+    const scale = Math.min(1, 615 / diameter);
     for (let k = 2; k <= 6; k++) {
-      const gw = Math.max(1, bufW >> k), gh = Math.max(1, bufH >> k);
+      const gw = Math.max(1, (bufW * scale) >> k), gh = Math.max(1, (bufH * scale) >> k);
       glare.push(new THREE.WebGLRenderTarget(gw, gh, opts));
       glareTmp.push(new THREE.WebGLRenderTarget(gw, gh, opts));
     }
-    viewport.set(bufW, bufH);
     return true;
   }
 
@@ -1472,22 +1615,40 @@ async function start() {
   let mx = 0, my = 0, tmx = 0, tmy = 0, held = false, px = 0, py = 0, touched = -1e9, clock = 0;
   let pending = 1;        // draw the resting reduced-motion view once; input adds settling frames
   let downX = 0, downY = 0, downAt = 0, travel = 0;
+  const fingers = new Map();
+  const zoomBy = scale => { view.tzoom = Math.max(0.6, Math.min(3, view.tzoom * scale)); };
+  const span = () => {
+    const [a, b] = fingers.values();
+    return Math.max(4, Math.hypot(a.x - b.x, a.y - b.y));
+  };
   let holeX = 0, holeY = 0, holeR = 0;    // the shadow on screen, in CSS pixels
   let over = false, lure = 0;
   const inHole = (x, y) => holeR > 0 && Math.hypot(x - holeX, y - holeY) <= holeR;
   const press = e => {
     if (fallAt || !drawn()) return;
     // Other buttons, and keys held for a new tab or window, are the link's.
-    if (e.currentTarget === portal && (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
-    held = true; px = downX = e.clientX; py = downY = e.clientY; downAt = performance.now(); travel = 0; pending = 240;
+    if (e.currentTarget === portal && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
+    if (e.button !== 0 || fingers.size >= 2) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    held = true; pending = 240;
+    px = downX = e.clientX; py = downY = e.clientY;
+    downAt = performance.now();
+    // No part of a pinch, including lifting the last finger, is a tap.
+    travel = fingers.size > 1 ? Infinity : 0;
     canvas.classList.add('is-held');
     if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* released already */ } }
   };
   const release = e => {
-    if (!held) return;
+    if (!fingers.delete(e.pointerId)) return;
+    if (fingers.size) {
+      const [point] = fingers.values();
+      px = point.x; py = point.y;
+      return;
+    }
     held = false; touched = clock; canvas.classList.remove('is-held');
     if (e.type === 'pointerup' && travel < 8 && performance.now() - downAt < 700 && inHole(e.clientX, e.clientY)) enter();
   };
+  canvas.addEventListener('lostpointercapture', release);
   [canvas, portal].forEach(el => {
     el.addEventListener('pointerdown', press);
     el.addEventListener('pointerup', release);
@@ -1495,7 +1656,7 @@ async function start() {
     el.addEventListener('wheel', e => {
       e.preventDefault();
       if (fallAt) return;
-      view.tzoom = Math.max(0.6, Math.min(3, view.tzoom * Math.exp(-e.deltaY * 0.0012)));
+      zoomBy(Math.exp(-e.deltaY * 0.0012));
       touched = clock; pending = 240;
     }, { passive: false });
   });
@@ -1505,6 +1666,15 @@ async function start() {
   window.addEventListener('pointermove', e => {
     if (fallAt) return;
     if (held) {
+      const point = fingers.get(e.pointerId);
+      if (!point) return;
+      const before = fingers.size === 2 ? span() : 0;
+      point.x = e.clientX; point.y = e.clientY;
+      if (before) {
+        zoomBy(span() / before);
+        touched = clock; pending = 240;
+        return;
+      }
       travel = Math.max(travel, Math.hypot(e.clientX - downX, e.clientY - downY));
       view.taz -= (e.clientX - px) * 0.005;
       view.tel = Math.max(2.5 * deg, Math.min(80 * deg, view.tel + (e.clientY - py) * 0.005));
@@ -1558,30 +1728,43 @@ async function start() {
 
   renderer.info.autoReset = false;
   function render(t, T = -1) {
+    // Input damping is independent of display refresh. Reduced motion
+    // advances only under input, with the scene clock held at zero.
+    const dt = t > clock ? Math.min(t - clock, 1 / 15) : 1 / 60;
+    const settle = speed => 1 - Math.exp(-speed * dt);
     clock = t;
     renderer.info.reset();
     const fall = fallState(T);
     if (T < 0) {
       // In the fall the lean stays where it was.
-      lure += ((over ? 1 : 0) - lure) * 0.06;
+      lure += ((over ? 1 : 0) - lure) * settle(3.7);
       if (!over && lure < 0.002) lure = 0;
     }
     const idle = !held && t - touched > 9;
     if (idle) {
       // Drift home, slowly.
-      view.taz += (0 - view.taz) * 0.012;
-      view.tel += (look.incl * deg - view.tel) * 0.012;
-      view.tzoom += (1 - view.tzoom) * 0.012;
+      const restore = settle(0.72);
+      view.taz += (0 - view.taz) * restore;
+      view.tel += (look.incl * deg - view.tel) * restore;
+      view.tzoom += (1 - view.tzoom) * restore;
     }
-    view.az += (view.taz - view.az) * 0.12;
-    view.el += (view.tel - view.el) * 0.12;
-    view.zoom += (view.tzoom - view.zoom) * 0.12;
-    mx += (tmx - mx) * 0.05;
-    my += (tmy - my) * 0.05;
+    const orbit = settle(7.7), lean = settle(3.1);
+    view.az += (view.taz - view.az) * orbit;
+    view.el += (view.tel - view.el) * orbit;
+    view.zoom += (view.tzoom - view.zoom) * orbit;
+    mx += (tmx - mx) * lean;
+    my += (tmy - my) * lean;
 
     const aspect = bufW / bufH;
     const comp = composition(aspect);
-    const zoom = view.zoom * (1 + 0.035 * lure) * fall.zoom;
+    // Settle into the observation angle over the first few seconds.
+    // Bank the actual camera, so the planet, stars and disk move together.
+    const drift = reduced ? 0 : t;
+    const approach = reduced ? 0 : Math.exp(-0.285 * t);
+    // Roll on hover instead of warping the finished image beyond its
+    // bounds. Only the plunge uses the wider, twisted render.
+    const bank = (1.7 * approach + 0.84 * Math.sin(0.113 * drift) + 0.45 * mx - 1.55 * lure) * deg;
+    const zoom = view.zoom * (1 - 0.057 * approach + 0.012 * Math.sin(0.073 * drift) + 0.035 * lure) * fall.zoom;
     const cx = comp.cx + (0.5 - comp.cx) * fall.pull, cy = comp.cy + (0.5 - comp.cy) * fall.pull;
     // The hole on screen: the radius of its shadow, as a share of the frame
     // height. In the fall the dark spreads out from it (its edge in shadow
@@ -1590,16 +1773,16 @@ async function start() {
     const shadow = 0.5 * comp.focal * tanShadow * zoom;
     const corner = 0.5 * Math.hypot(aspect, 1) / (shadow / fall.zoom * look.fallNear);
     const edge = 1 + Math.max(0, 1.15 * corner / (1 - look.fallRim) - 1) * fall.edge;
-    const twist = fall.twist + 0.05 * lure;
+    const twist = fall.twist;
     // The twisted fall looks beyond the edges of the screen, so the scene is
     // then drawn wider than the screen, by this much.
     const wide = T < 0 ? 1 : overscan(cx, cy, aspect, shadow, edge, twist, fall.squeeze);
     const focal = comp.focal * zoom / wide;
     const sx = 0.5 + (cx - 0.5) / wide, sy = 0.5 + (cy - 0.5) / wide;
-    let incl = view.el + (reduced ? 0 : 0.4 * Math.sin(t * 0.05) * deg) - my * 1.2 * deg;
+    let incl = view.el + (0.58 * Math.sin(drift * 0.093) - 0.87 * approach - my * 1.1) * deg;
     incl = Math.max(2.5 * deg, Math.min(82 * deg, incl));
-    const az = view.az + t * 0.0005 + mx * 2.0 * deg;
-    const cam = cameraBasis(incl, az, comp.roll);
+    const az = view.az + drift * 0.00068 + (mx * 1.8 - 0.54 * approach) * deg;
+    const cam = cameraBasis(incl, az, comp.roll + bank);
     camera.position.set(cam.cp[0], cam.cp[1], cam.cp[2]);
     camera.up.set(cam.up[0], cam.up[1], cam.up[2]);
     camera.lookAt(0, 0, 0);
@@ -1612,20 +1795,20 @@ async function start() {
     const pxPerRad = 0.5 * focal * bufH;
     const tDisk = t + fall.shift;
     const pos = planetAt(tDisk);
-    planet.position.set(pos[0], pos[1], pos[2]);
-    planet.scale.setScalar(look.planetSize);
-    planetMat.uniforms.uPlanet.value.set(pos[0], pos[1], pos[2], look.planetSize);
-    planetMat.uniforms.uTime.value = tDisk;
+    gasUniforms.uPlanet.value.set(pos[0], pos[1], pos[2], look.planetSize);
+    gasUniforms.uTime.value = tDisk;
     skyMat.uniforms.uFog.value.set(look.fog, look.fogR, look.halo, look.haloR);
-    skyMat.uniforms.uRing.value = look.ring;
+    gasUniforms.uRing.value = look.ring;
     skyMat.uniforms.uStars.value = look.stars;
     skyMat.uniforms.uPxPerRad.value = pxPerRad;
+    skyMat.uniforms.uPointSize.value = Math.max(0.86, Math.min(1.75, bufW / lastW));
     gasUniforms.uGasTime.value.set(tDisk % 3600, look.spin, GAS_DRIFT);
     gasUniforms.uGasBody.value.set(look.gasIn, look.gasOut, look.gasLight, look.gasFall);
     gasUniforms.uGasDepth.value.set(look.gasDepth, look.gasThin, look.fibre, look.cloud);
     // Seen almost edge-on, ripples would fold over each other: flatten them.
     gasUniforms.uGasSheet.value.set(look.gasLift, look.gasFlare, look.hazeH, look.gasWave * Math.max(0, Math.min(1, (Math.sin(incl) - 0.03) / 0.085)));
-    gasUniforms.uGasHeat.value.set(look.gasT, look.gasCool, look.gasHot, 0);
+    gasUniforms.uGasHeat.value.set(look.gasT, look.gasCool, look.gasHot, look.wind);
+    gasUniforms.uReturn.value = look.returnLight;
     gasUniforms.uGasVeil.value.set(look.haze, look.hazeLight, look.dust, look.dustLight);
     gasUniforms.uGasDust.value.set(look.dustIn, look.doppler, look.dopplerT, look.dustDark);
     gasUniforms.uGasEmber.value.set(look.emberSlant, look.emberFall, look.emberFar);
@@ -1639,17 +1822,17 @@ async function start() {
     let from = sceneRT;
     const hole = comp.focal * tanShadow * zoom / wide;
     for (let k = 0; k < 5; k++) {
-      const stride = Math.max(0.3, Math.min(2.2, (k < 4 ? 1.0 : 1.6) * hole * bufH / 423));
+      const stride = Math.max(0.3, Math.min(2.2, (k < 4 ? 1.0 : 1.6) * hole * glare[0].height * 4 / 423));
       downMat.uniforms.uTex.value = from.texture;
-      downMat.uniforms.uTexel.value.set(1 / from.width, 1 / from.height);
+      downMat.uniforms.uWide.value = k === 0 && bufH > 4.5 * glare[0].height;
+      if (k === 0) downMat.uniforms.uTexel.value.set(0.25 / glare[k].width, 0.25 / glare[k].height);
+      else downMat.uniforms.uTexel.value.set(1 / from.width, 1 / from.height);
       pass(downMat, glare[k]);
+      // Slightly elliptical scatter in the intermediate lobe.
+      const stretch = k === 1 ? 1.46 : 1;
       for (let n = 0; n < 2; n++) {
-        blurMat.uniforms.uTex.value = glare[k].texture;
-        blurMat.uniforms.uDir.value.set(stride / glare[k].width, 0);
-        pass(blurMat, glareTmp[k]);
-        blurMat.uniforms.uTex.value = glareTmp[k].texture;
-        blurMat.uniforms.uDir.value.set(0, stride / glare[k].height);
-        pass(blurMat, glare[k]);
+        blur(glare[k], glareTmp[k], true, stretch * stride);
+        blur(glareTmp[k], glare[k], false, stride);
       }
       from = glare[k];
     }
@@ -1680,7 +1863,7 @@ async function start() {
     }
   }
 
-  // Queue all five programs before drawing, so the driver can link them
+  // Queue all programs before drawing, so the driver can link them
   // while the worker computes the tables and the page can still take input.
   postMesh.material = [downMat, blurMat, compositeMat];
   const [tables] = await Promise.all([
@@ -1692,9 +1875,16 @@ async function start() {
     tex.needsUpdate = true;
     return tex;
   }
-  planetMat.uniforms.uLens.value = texture(tables.lens, LUT_W, LUT_H, THREE.RGBAFormat, THREE.FloatType);
+  const noise = new THREE.Data3DTexture(tables.noise, NOISE_SIZE, NOISE_SIZE, NOISE_SIZE);
+  noise.format = THREE.RedFormat;
+  noise.wrapS = noise.wrapT = noise.wrapR = THREE.RepeatWrapping;
+  noise.minFilter = noise.magFilter = THREE.LinearFilter;
+  noise.needsUpdate = true;
+  viewUniforms.uNoise.value = noise;
+  gasUniforms.uLens.value = texture(tables.lens, LUT_W, LUT_H, THREE.RGBAFormat, THREE.FloatType);
   skyMat.uniforms.uSky.value = texture(tables.sky, SKY_W, 1, THREE.RGBAFormat, THREE.FloatType);
-  gasUniforms.uRays.value = texture(tables.rays, RAY_W, RAY_H, THREE.RGFormat, THREE.FloatType);
+  gasUniforms.uRays.value = texture(tables.rays, RAY_W, RAY_H, THREE.RGBFormat, THREE.FloatType);
+  gasUniforms.uRays.value.internalFormat = 'RGB32F';
   const gas = texture(tables.gas, GAS_W, GAS_H, THREE.RGBAFormat, THREE.UnsignedByteType);
   gas.wrapS = gas.wrapT = THREE.RepeatWrapping;
   gas.magFilter = THREE.LinearFilter;
@@ -1766,6 +1956,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => { last = 0; gaps = []; trial = null; });
   glFall = {
     reset() {
+      fingers.clear();
       held = false; over = false; lure = 0; pending = 240;
       canvas.classList.remove('is-held');
       last = 0; gaps = []; trial = null;

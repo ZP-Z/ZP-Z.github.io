@@ -133,15 +133,27 @@ function buildSky(distance) {
     shoot(distance, b, far, (j, psi, outgoing) => { if (outgoing) psiFar = psi; }, 40);
     data[i * 4] = psiFar < 0 ? 40 : psiFar + Math.asin(Math.min(b / 400 * Math.sqrt(1 - 1 / 400), 1));
   }
+  // Smooth derivative of the escape direction with respect to log(b-bc).
+  // Sharing knots with the angle keeps the magnification continuous when
+  // a star moves from one interval to the next.
+  const stride = (SKY_L1 - SKY_L0) / (SKY_W - 1);
+  for (let i = 0; i < SKY_W; i++) {
+    const a = Math.max(0, i - 1), b = Math.min(i + 1, SKY_W - 1);
+    data[i * 4 + 1] = (data[b * 4] - data[a * 4]) / ((b - a) * stride);
+  }
   return data;
 }
 
 // The ray table. For the line of sight with impact parameter b it gives
 // u = 1/r at the angle psi it has swept around the hole, and how fast u
-// changes with psi. The gas is drawn with it: it tells where a line of
-// sight meets the disk, and at what slant.
+// changes with psi, plus light travel time. These give the position, slant
+// and emission time of each intersection with the disk.
 function buildRays(distance) {
-  const data = new Float32Array(RAY_W * RAY_H * 2);
+  const data = new Float32Array(RAY_W * RAY_H * 3);
+  // dt/dψ = 1 / (b u² (1-u)). For interpolation remove the rapidly
+  // varying radial part of the travel time. With v = du/dψ, the smoother
+  // residual t + b v/u has derivative 1/(b u (1-u)) + b u/2.
+  const rate = (u, b2) => 1 / (u * (1 - u)) + 0.5 * b2 * u;
   const sub = 8, rowStep = RAY_PSI / ((RAY_H - 1) * sub);
   for (let i = 0; i < RAY_W; i++) {
     const x = i / (RAY_W - 1);
@@ -153,10 +165,12 @@ function buildRays(distance) {
     const scale = Math.sqrt(1 + b * b);
     const h = rowStep * b / scale;
     let u = 1 / distance, v = Math.sqrt(Math.max(1 / (b * b) - u * u * (1 - u), 0)), done = false;
+    // Subtract the same radial travel time from every ray. Only differences
+    // between paths affect the apparent motion of the material.
+    let residual = (b * v - 1) * distance - Math.log(distance - 1);
     for (let j = 0; j < RAY_H; j++) {
-      // Both channels vary smoothly between columns, including at the axis.
-      const o = (j * RAY_W + i) * 2;
-      data[o] = u * scale; data[o + 1] = v * b;
+      const o = (j * RAY_W + i) * 3;
+      data[o] = u * scale; data[o + 1] = v * b; data[o + 2] = residual;
       for (let n = 0; n < sub && !done; n++) {
         const k1 = 1.5 * u * u - u;
         const u2 = u + 0.5 * h * v, v2 = v + 0.5 * h * k1;
@@ -165,6 +179,11 @@ function buildRays(distance) {
         const k3 = 1.5 * u3 * u3 - u3;
         const u4 = u + h * v3, v4 = v + h * k3;
         const k4 = 1.5 * u4 * u4 - u4;
+        // Only the part of the ray containing the disk is needed.
+        if (u >= 1 / distance && u < 0.95) {
+          const b2 = b * b;
+          residual += h / (6 * b) * (rate(u, b2) + 2 * (rate(u2, b2) + rate(u3, b2)) + rate(u4, b2));
+        }
         u += h / 6 * (v + 2 * v2 + 2 * v3 + v4);
         v += h / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
         // Past the horizon, or gone back out to the far sky: the ray is over.
@@ -252,6 +271,16 @@ function buildGas() {
   return data;
 }
 
+// A small, tileable lattice for the sky and the planet. Hardware
+// trilinear interpolation replaces eight hash evaluations per octave.
+export const NOISE_SIZE = 64;
+function buildNoise() {
+  const data = new Uint8Array(NOISE_SIZE ** 3);
+  const random = mulberry(57921);
+  for (let i = 0; i < data.length; i++) data[i] = random() * 256;
+  return data;
+}
+
 export function buildTables(distance) {
-  return { lens: buildLens(distance), sky: buildSky(distance), rays: buildRays(distance), gas: buildGas() };
+  return { lens: buildLens(distance), sky: buildSky(distance), rays: buildRays(distance), gas: buildGas(), noise: buildNoise() };
 }

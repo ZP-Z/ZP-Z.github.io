@@ -1,4 +1,4 @@
-import { buildTables } from './black-hole-tables.js';
+import { buildTables } from './black-hole-tables.js?v=2';
 
 self.onmessage = ({ data: distance }) => {
   const tables = buildTables(distance);
