@@ -21,7 +21,7 @@
       --rs: min(33.5vw, clamp(28.9vh, 18.0625vw, 32.5125vh));
       --shadow-x: 57.6%;
       --shadow-y: 47.6%;
-      --roll: -8.65deg;
+      --roll: -16.5deg;
     }
 
     * {
@@ -233,11 +233,33 @@
       }
     }
 
+    /* On compact screens the tilted disk reaches the caption.
+       Let the three short sentences wrap clear of the lower arc. */
+    @media (max-width: 780px) and (min-aspect-ratio: 4/5) {
+      .caption {
+        left: 4vw;
+        bottom: 4.5vh;
+        max-width: max(128px, 32vw);
+        text-shadow: 0 1px 4px #000, 0 1px 18px #000;
+      }
+
+      .caption-title {
+        font-size: clamp(16px, 3.1vw, 23px);
+        letter-spacing: 0.24em;
+      }
+
+      .caption-line {
+        font-size: clamp(12px, 1.8vw, 13px);
+        margin-top: 0.55em;
+        line-height: 1.4;
+      }
+    }
+
     @media (max-aspect-ratio: 1/1) {
       :root {
         --shadow-x: 53%;
         --shadow-y: 42.4%;
-        --roll: -24deg;
+        --roll: -27deg;
       }
     }
 
@@ -272,7 +294,7 @@
 
   <main class="caption">
     <h1 class="caption-title">Black Hole</h1>
-    <p class="caption-line">Light bends. Time slows. Nothing escapes.</p>
+    <p class="caption-line">Light&nbsp;bends. Time&nbsp;slows. Nothing&nbsp;escapes.</p>
   </main>
 
   <script>
@@ -391,8 +413,8 @@ const look = {
   // the disk axis, position of the hole, diameter of its shadow as a share
   // of the frame height. Then the same for a tall frame, where the diameter
   // is a share of the width.
-  dist: 60, incl: 5.25, roll: -8.65, cx: 0.576, cy: 0.476, hole: 0.578,
-  rollTall: -24, cxTall: 0.53, cyTall: 0.424, holeTall: 0.67,
+  dist: 60, incl: 5.25, roll: -16.5, cx: 0.576, cy: 0.476, hole: 0.578,
+  rollTall: -27, cxTall: 0.53, cyTall: 0.424, holeTall: 0.67,
   // Gas, the body of the disk: inner and outer radius; brightness of its
   // surface at radius 3 and how fast that falls outward; depth of the gas
   // seen from straight above at radius 3, and how fast it thins outward.
@@ -417,11 +439,11 @@ const look = {
   // Thin glowing gas around the hole: brightness and radius of a dense core,
   // then of a wide halo; brightness of the photon ring.
   fog: 0.001, fogR: 3.0, halo: 0.002, haloR: 5.5, ring: 0.195,
-  // Camera response: exposure, share of the light in each of five halos
-  // (tightest first), white level, sharpness of the shoulder, brightness at
-  // which a colour is half burnt out to white, vignette, grain.
-  exposure: 1.7, glow1: 0.195, glow2: 0.128, glow3: 0.091, glow4: 0.029, glow5: 0.027,
-  white: 1.0, knee: 2.8, burn: 2.32, vignette: 0.85, grain: 0.06,
+  // The lens spreads some light across five coloured halos (tightest first)
+  // and a softer neutral veil. The remaining fraction stays in sharp focus.
+  exposure: 1.92, glow1: 0.195, glow2: 0.128, glow3: 0.091, glow4: 0.029, glow5: 0.022, veil: 0.09,
+  // White level, shoulder sharpness, brightness halfway to white, vignette, grain.
+  white: 1.0, knee: 2.8, burn: 2.05, vignette: 0.85, grain: 0.06,
   // Stars. Planet: orbit radius, tilt, where the orbit crosses the disk
   // plane, where the planet starts on it, size.
   stars: 8, planetR: 6.2, planetInc: 31, planetNode: 110, planetPhase: 48, planetSize: 0.141,
@@ -1193,10 +1215,16 @@ void main() {
   // In the 8-bit path combine both layers before nonlinear encoding.
   vec4 gas = diskLight(rd);
   col = max(gas.rgb + col * gas.a, 0.0);
+  // Keep a linear brightness sample in the spare alpha channel. Blurring
+  // compressed RGB alone loses most of the light from thin, hot filaments.
+  float noise = hash21(gl_FragCoord.xy);
+  float luminance = dot(col, LUMA) / PACKED_LUMA_MAX + (noise - 0.5) / 255.0;
   col = sqrt(col / (1.0 + max(col.r, max(col.g, col.b))))
-      + (hash21(gl_FragCoord.xy) + hash21(gl_FragCoord.yx * 1.31 + 7.0) - 1.0) / 255.0;
-#endif
+      + (noise + hash21(gl_FragCoord.yx * 1.31 + 7.0) - 1.0) / 255.0;
+  gl_FragColor = vec4(col, luminance);
+#else
   gl_FragColor = vec4(col, 1.0);
+#endif
 }
 `;
 
@@ -1217,20 +1245,20 @@ void main() {
   if (uWide) {
     // A wider first reduction at high DPI. Integrate the whole footprint
     // so a fine moving ring cannot fall between the four usual samples.
-    vec3 sum = vec3(0.0);
+    vec4 sum = vec4(0.0);
     for (int y = 0; y < 4; y++) {
       for (int x = 0; x < 4; x++) {
-        sum += texture2D(uTex, vUv + uTexel * (vec2(float(x), float(y)) - 1.5)).rgb;
+        sum += texture2D(uTex, vUv + uTexel * (vec2(float(x), float(y)) - 1.5));
       }
     }
-    gl_FragColor = vec4(sum * 0.0625, 1.0);
+    gl_FragColor = sum * 0.0625;
     return;
   }
-  vec3 s = texture2D(uTex, vUv + uTexel * vec2(-1.0, -1.0)).rgb
-         + texture2D(uTex, vUv + uTexel * vec2( 1.0, -1.0)).rgb
-         + texture2D(uTex, vUv + uTexel * vec2(-1.0,  1.0)).rgb
-         + texture2D(uTex, vUv + uTexel * vec2( 1.0,  1.0)).rgb;
-  gl_FragColor = vec4(s * 0.25, 1.0);
+  vec4 s = texture2D(uTex, vUv + uTexel * vec2(-1.0, -1.0))
+         + texture2D(uTex, vUv + uTexel * vec2( 1.0, -1.0))
+         + texture2D(uTex, vUv + uTexel * vec2(-1.0,  1.0))
+         + texture2D(uTex, vUv + uTexel * vec2( 1.0,  1.0));
+  gl_FragColor = s * 0.25;
 }
 `;
 
@@ -1240,15 +1268,15 @@ uniform sampler2D uTex;
 uniform vec2 uDir;
 uniform vec4 uOffsets;
 uniform vec4 uWeights;
-vec3 taps(float spacing) {
+vec4 taps(float spacing) {
   vec2 d = uDir * spacing;
-  return texture2D(uTex, vUv + d).rgb + texture2D(uTex, vUv - d).rgb;
+  return texture2D(uTex, vUv + d) + texture2D(uTex, vUv - d);
 }
 void main() {
-  vec3 c = texture2D(uTex, vUv).rgb * (1.0 - 2.0 * dot(uWeights, vec4(1.0)));
+  vec4 c = texture2D(uTex, vUv) * (1.0 - 2.0 * dot(uWeights, vec4(1.0)));
   c += taps(uOffsets.x) * uWeights.x + taps(uOffsets.y) * uWeights.y;
   c += taps(uOffsets.z) * uWeights.z + taps(uOffsets.w) * uWeights.w;
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = c;
 }
 `;
 
@@ -1264,18 +1292,27 @@ uniform float uTime;
 uniform float uExposure;
 uniform vec4 uGlowA;   // share of the light spread over halos 1 to 4, tightest first
 uniform vec4 uGlowB;   // share of the widest halo; white level; sharpness of the shoulder
-uniform vec2 uGrade;   // vignette, grain
-uniform float uCoarse; // 1 when light is stored in 8 bits, squeezed
+uniform vec3 uGrade;   // vignette, grain, share of light in the neutral veil
 uniform vec4 uHole;    // the hole on screen: centre (uv), radius of its shadow (share of the frame height), width over height
 uniform vec4 uFall;    // falling in: edge of the dark (shadow radii), twist there (radians), length of the streaks, darkness inside
 uniform vec4 uFall2;   // squeeze of the sky outside the dark, fall-off of the twist outward, width of the glow inside the edge
-vec3 light(sampler2D tex, vec2 uv) {
-  vec3 e = texture2D(tex, uv).rgb;
-  if (uCoarse < 0.5) return e;
-  vec3 n = e * e;
-  return n / max(1.0 - max(n.r, max(n.g, n.b)), 0.004);
-}
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+vec3 light(sampler2D tex, vec2 uv, bool blurred) {
+  vec4 e = texture2D(tex, uv);
+#ifdef PACK_LIGHT
+  vec3 n = e.rgb * e.rgb;
+  vec3 c = n / max(1.0 - max(n.r, max(n.g, n.b)), 0.004);
+  if (blurred) {
+    // Restore only the energy lost in filtering, using the warm hue of
+    // the bright disk. Keep the sharper RGB estimate where alpha clipped.
+    float missing = max(e.a * PACKED_LUMA_MAX - dot(c, LUMA), 0.0);
+    c += missing * vec3(1.34, 1.00, 0.74);
+  }
+  return c;
+#else
+  return e.rgb;
+#endif
+}
 // Response of the film: straight through the shadows and mid-tones, then a
 // shoulder. A colour keeps its hue on the way up and burns out to a warm
 // white, so fire goes from red through salmon to cream, never to yellow.
@@ -1285,7 +1322,7 @@ vec3 film(vec3 x) {
   float burn = m * m / (m * m + uGlowB.w * uGlowB.w);
   // Roll the hottest gas through pale straw to pearl. Keep a toe in the
   // response so diffuse flare cannot turn the entire shadow grey.
-  vec3 peak = mix(vec3(1.0, 0.82, 0.49), vec3(1.0, 0.97, 0.84), smoothstep(1.0, 8.0, m));
+  vec3 peak = mix(vec3(1.0, 0.83, 0.52), vec3(1.0, 0.98, 0.92), smoothstep(0.85, 6.8, m));
   vec3 chroma = mix(x / m, peak, burn);
   return t * (m / (m + 0.044)) * chroma;
 }
@@ -1308,23 +1345,30 @@ vec2 toScene(vec2 uv) {
   return mirror(0.5 + (uv - 0.5) / uFall2.w);
 }
 vec3 sceneAt(vec2 uv) {
-  return light(uScene, toScene(uv));
+  return light(uScene, toScene(uv), false);
 }
 // Wavelength-dependent scatter. The short tail largely follows the source
-// colour. Mid-distance halation favours red and the widest veil cools off.
+// colour. Mid-distance halation favours red and the widest halo cools off.
 vec3 glare(vec2 uv) {
-  return light(uBloom1, uv) * vec3(1.00, 0.91, 0.78) * uGlowA.x
-    + light(uBloom2, uv) * vec3(1.00, 0.60, 0.46) * uGlowA.y
-    + light(uBloom3, uv) * vec3(1.00, 0.51, 0.48) * uGlowA.z
-    + light(uBloom4, uv) * vec3(0.26, 0.83, 1.16) * uGlowA.w
-    + light(uBloom5, uv) * vec3(0.10, 0.86, 1.49) * uGlowB.x;
+  vec3 medium = light(uBloom3, uv, true);
+  vec3 wide = light(uBloom4, uv, true);
+  vec3 widest = light(uBloom5, uv, true);
+  // Approximate veiling flare from the local spread of bright light before
+  // tone mapping. Keep the longest tail weak so distant sky stays dark.
+  float veil = dot(0.52 * medium + 0.38 * wide + 0.10 * widest, LUMA) * uGrade.z;
+  return vec3(veil)
+    + light(uBloom1, uv, true) * vec3(1.00, 0.91, 0.78) * uGlowA.x
+    + light(uBloom2, uv, true) * vec3(1.00, 0.60, 0.46) * uGlowA.y
+    + medium * vec3(1.00, 0.51, 0.48) * uGlowA.z
+    + wide * vec3(0.26, 0.83, 1.16) * uGlowA.w
+    + widest * vec3(0.10, 0.86, 1.49) * uGlowB.x;
 }
 void main() {
   vec2 q = vUv - 0.5;
-  float direct = 1.0 - (uGlowA.x + uGlowA.y + uGlowA.z + uGlowA.w + uGlowB.x);
+  float direct = 1.0 - (uGlowA.x + uGlowA.y + uGlowA.z + uGlowA.w + uGlowB.x + uGrade.z);
   vec3 c;
   if (uFall.x <= 1.0 && uFall.y == 0.0) {
-    c = light(uScene, vUv) * direct + glare(vUv);
+    c = light(uScene, vUv, false) * direct + glare(vUv);
   } else {
     // Falling in. Closer to the hole its shadow covers more of the sky, and
     // all that lies outside it is pushed out and squeezed into a ring at the
@@ -1356,7 +1400,7 @@ void main() {
     // the widening shadow cuts a sharp dark seam through the moving gas.
     float fade = 1.0 - uFall.w;
     float gone = 1.0 - fade * fade * fade;
-    vec3 ring = light(uBloom1, toScene(uHole.xy + unit * 1.08)) * direct;
+    vec3 ring = light(uBloom1, toScene(uHole.xy + unit * 1.08), true) * direct;
     if (r >= h) {
       float join = gone * (1.0 - smoothstep(1.0, 1.10, s));
       c = mix(e, ring, join) + glare(toScene(uHole.xy + unit * s));
@@ -1406,10 +1450,10 @@ async function start() {
   const tableData = prepareTables(D);
   let lost = false;
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; fail('WebGL context lost'); });
-  // Light is kept in half floats. Without them the picture still draws, in
-  // 8 bits: the faintest gas is lost and the glare is weaker.
+  // The 8-bit path stores compressed colour and linear brightness together.
   const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')) && !/[?&]ldr=1/.test(search);
   const texType = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
+  const lightDefines = hdr ? {} : { PACK_LIGHT: 1, PACKED_LUMA_MAX: '4.0' };
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setClearColor(0x000000, 1);
 
@@ -1493,7 +1537,7 @@ async function start() {
   };
   const skyMat = new THREE.ShaderMaterial({
     vertexShader: skyVert, fragmentShader: skyFrag, depthTest: false, depthWrite: false,
-    defines: hdr ? {} : { PACK_LIGHT: 1 },
+    defines: lightDefines,
     uniforms: Object.assign({}, viewUniforms, hdr ? {} : gasUniforms, {
       uSky: { value: null }, uFog: { value: new THREE.Vector4() },
       uStars: { value: 0 }, uPointSize: { value: 1 }, uPxPerRad: { value: 1 },
@@ -1550,9 +1594,10 @@ async function start() {
   const compositeMat = passMat(compositeFrag, {
     uScene: { value: null }, uBloom1: { value: null }, uBloom2: { value: null }, uBloom3: { value: null },
     uBloom4: { value: null }, uBloom5: { value: null }, uTime: { value: 0 }, uExposure: { value: 1 },
-    uGlowA: { value: new THREE.Vector4() }, uGlowB: { value: new THREE.Vector4() }, uGrade: { value: new THREE.Vector2() },
-    uCoarse: { value: hdr ? 0 : 1 }, uHole: { value: new THREE.Vector4() }, uFall: { value: new THREE.Vector4() }, uFall2: { value: new THREE.Vector4() }
+    uGlowA: { value: new THREE.Vector4() }, uGlowB: { value: new THREE.Vector4() }, uGrade: { value: new THREE.Vector3() },
+    uHole: { value: new THREE.Vector4() }, uFall: { value: new THREE.Vector4() }, uFall2: { value: new THREE.Vector4() }
   });
+  compositeMat.defines = lightDefines;
   function pass(mat, target) {
     postMesh.material = mat;
     renderer.setRenderTarget(target);
@@ -1846,7 +1891,7 @@ async function start() {
     cu.uExposure.value = look.exposure * fall.dim;
     cu.uGlowA.value.set(look.glow1, look.glow2, look.glow3, look.glow4);
     cu.uGlowB.value.set(look.glow5, look.white, look.knee, look.burn);
-    cu.uGrade.value.set(look.vignette + fall.vignette, look.grain);
+    cu.uGrade.value.set(look.vignette + fall.vignette, look.grain, look.veil);
     cu.uHole.value.set(cx, 1 - cy, shadow, aspect);
     cu.uFall.value.set(edge, twist, fall.streak, fall.dark);
     cu.uFall2.value.set(fall.squeeze, look.fallTwistOut, look.fallRim, wide);
